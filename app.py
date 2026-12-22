@@ -1,9 +1,9 @@
 """Streamlit frontend. Run: streamlit run app.py
 
-Clean animated UI with a light/dark toggle. It talks to the FastAPI
-backend (main.py); it never calls Groq or the database directly.
+Clean UI with a light/dark toggle: LinkedIn-style light mode and
+GitHub-style dark mode. It talks to the FastAPI backend (main.py);
+it never calls Groq or the database directly.
 """
-
 import html
 import json
 import os
@@ -12,195 +12,294 @@ import requests
 import streamlit as st
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
-
 st.set_page_config(page_title="AI Job Placement Assistant", page_icon="💼", layout="wide")
 
 # ---------- theme ----------
+# Light = LinkedIn: warm grey feed (#f4f2ee), white cards, blue #0a66c2,
+# near-black text #191919. Dark = GitHub: #0d1117 canvas, #161b22 cards,
+# #e6edf3 text, blue links #58a6ff. Every text/background pair below is
+# picked for readable contrast in BOTH modes (muted text included).
 dark = st.sidebar.toggle("🌙 Dark mode", value=False)
 theme = {
-    "bg": "#0b1020" if dark else "#f6f8fc",
-    "card": "#151c33" if dark else "#ffffff",
-    "text": "#eef2ff" if dark else "#172033",
-    "muted": "#aab6d3" if dark else "#5b6b82",
-    "border": "#2a3557" if dark else "#dbe4f0",
+    "bg": "#0d1117" if dark else "#f4f2ee",
+    "card": "#161b22" if dark else "#ffffff",
+    "sidebar": "#161b22" if dark else "#ffffff",
+    "text": "#e6edf3" if dark else "#191919",
+    "muted": "#9ea7b3" if dark else "#595959",
+    "border": "#30363d" if dark else "#d9d9d9",
+    "primary": "#1f6feb" if dark else "#0a66c2",
+    "primary_hover": "#388bfd" if dark else "#004182",
+    "link": "#58a6ff" if dark else "#0a66c2",
+    "input": "#0d1117" if dark else "#ffffff",
+    "btn_bg": "#21262d" if dark else "#ffffff",
+    "btn_text": "#e6edf3" if dark else "#0a66c2",
+    "btn_border": "#3d444d" if dark else "#0a66c2",
+    "btn_hover": "#30363d" if dark else "#e8f3ff",
+    "shadow": "rgba(0,0,0,.5)" if dark else "rgba(0,0,0,.12)",
+    "hero1": "#1f6feb" if dark else "#0a66c2",
+    "hero2": "#0d419d" if dark else "#004182",
+    "good_bg": "#12261e" if dark else "#e6f4ea",
+    "good_text": "#3fb950" if dark else "#116329",
+    "bad_bg": "#2d1416" if dark else "#ffebe9",
+    "bad_text": "#ff7b72" if dark else "#a40e26",
+    "pref_bg": "#0c2d6b" if dark else "#e8f3ff",
+    "pref_text": "#79b8ff" if dark else "#004182",
 }
 CSS = """
 <style>
-@keyframes fadeUp {from {opacity:0; transform:translateY(14px)} to {opacity:1; transform:none}}
-@keyframes shine {0% {background-position:0% 50%} 50% {background-position:100% 50%} 100% {background-position:0% 50%}}
+@keyframes fadeUp {from {opacity:0; transform:translateY(10px)} to {opacity:1; transform:none}}
 @keyframes grow {from {width:0} to {width:var(--w)}}
-.stApp {background:__BG__; color:__TEXT__; transition:background .35s ease, color .35s ease}
-.block-container {max-width:1150px; padding-top:2rem; animation:fadeUp .55s ease both}
-h1,h2,h3,p,label,.stMarkdown {color:__TEXT__ !important}
-.hero {padding:2rem; border-radius:24px; color:white; margin-bottom:1.2rem;
-  background:linear-gradient(120deg,#2563eb,#7c3aed,#0891b2); background-size:200% 200%;
-  animation:shine 9s ease infinite, fadeUp .55s ease both; box-shadow:0 18px 40px rgba(37,99,235,.28)}
-.hero h1 {color:white !important; margin:0; font-size:2.3rem; letter-spacing:-.03em}
-.hero p {color:#e0e7ff !important; margin:.45rem 0 0; font-size:1.05rem}
-.card {background:__CARD__; border:1px solid __BORDER__; border-radius:20px; padding:1.3rem;
-  box-shadow:0 10px 30px rgba(15,23,42,.08); animation:fadeUp .55s ease both}
-.muted {color:__MUTED__ !important}
-.chip {display:inline-block; padding:.28rem .7rem; margin:.18rem; border-radius:999px; font-size:.88rem; font-weight:600}
-.good {background:#dcfce7; color:#166534} .bad {background:#fee2e2; color:#991b1b} .pref {background:#dbeafe; color:#1e40af}
-.bar {height:16px; background:__BORDER__; border-radius:999px; overflow:hidden}
-.fill {height:100%; width:var(--w); border-radius:999px; background:linear-gradient(90deg,#22c55e,#2563eb); animation:grow 1s ease both}
-div[data-testid="stTextArea"] textarea, div[data-testid="stTextInput"] input {
-  background:__CARD__ !important; color:__TEXT__ !important; border:1px solid __BORDER__ !important; border-radius:14px !important}
-.stButton button, .stDownloadButton button {background:__CARD__ !important; color:__TEXT__ !important;
-  border:1px solid __BORDER__ !important; border-radius:999px; font-weight:700;
-  transition:transform .18s ease, box-shadow .18s ease}
-.stButton button p, .stDownloadButton button p {color:inherit !important}
-.stButton button[kind="primary"], .stButton button[data-testid="baseButton-primary"] {
-  background:linear-gradient(90deg,#2563eb,#7c3aed) !important; color:white !important; border:none !important}
-.stButton button:hover, .stDownloadButton button:hover {transform:translateY(-2px); box-shadow:0 10px 22px rgba(37,99,235,.25)}
-div[data-testid="stAlert"] {background:#dcfce7 !important; border-radius:14px}
-div[data-testid="stAlert"] p {color:#14532d !important}
-div[data-testid="stFileUploader"] section {background:__CARD__ !important; border:1px dashed __BORDER__ !important; border-radius:14px}
-div[data-testid="stFileUploader"] span, div[data-testid="stFileUploader"] small {color:__MUTED__ !important}
-section[data-testid="stSidebar"] {background:__CARD__; border-right:1px solid __BORDER__}
-button[data-baseweb="tab"] {color:__TEXT__ !important; font-weight:700}
-@media (prefers-reduced-motion: reduce) {* {animation:none !important; transition:none !important}}
+/* LinkedIn/GitHub system font stack: native, clean, no webfont download */
+.stApp, .stApp button, .stApp input, .stApp textarea, .stApp select {
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+  Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+.stApp {background:__BG__; color:__TEXT__; font-size:16px;
+  transition:background .3s ease, color .3s ease}
+header[data-testid="stHeader"] {background:transparent}
+[data-testid="stToolbar"] button, [data-testid="stSidebarCollapsedControl"] {color:__TEXT__}
+.block-container {max-width:1180px; padding-top:2rem; animation:fadeUp .45s ease both}
+h1,h2,h3,h4 {color:__TEXT__ !important; font-weight:600; letter-spacing:-.01em}
+p, li, label, .stMarkdown {color:__TEXT__}
+a {color:__LINK__}
+::selection {background:__PRIMARY__; color:#ffffff}
+:focus-visible {outline:2px solid __PRIMARY__; outline-offset:2px}
+section[data-testid="stSidebar"] {background:__SIDEBAR__; border-right:1px solid __BORDER__}
+section[data-testid="stSidebar"] h1 {font-size:1.4rem}
+section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label {color:__TEXT__}
+.hero {padding:1.8rem 2rem; border-radius:12px; color:#ffffff; margin-bottom:1.2rem;
+  background:linear-gradient(120deg, __HERO1__, __HERO2__);
+  border:1px solid __BORDER__; box-shadow:0 1px 3px __SHADOW__}
+.hero h1 {color:#ffffff !important; margin:0 0 .4rem; font-size:2rem; font-weight:700}
+.hero p {color:#ffffff; opacity:.94; margin:0; font-size:1.02rem}
+.card {background:__CARD__; border:1px solid __BORDER__; border-radius:8px;
+  padding:1.1rem 1.3rem; margin-bottom:1rem; box-shadow:0 1px 2px __SHADOW__}
+.card h2, .card h3, .card h4 {margin:.35rem 0; font-size:1.25rem}
+.muted {color:__MUTED__}
+[data-testid="stWidgetLabel"] p {color:__TEXT__; font-weight:600; font-size:.9rem}
+[data-testid="stCaptionContainer"] p, .stCaption {color:__MUTED__ !important}
+.stTextArea textarea, .stTextInput input, .stSelectbox select {
+  background:__INPUT__ !important; color:__TEXT__ !important;
+  border:1px solid __BORDER__ !important; border-radius:6px !important}
+.stTextArea textarea:focus, .stTextInput input:focus {
+  border-color:__PRIMARY__ !important; outline:1px solid __PRIMARY__ !important;
+  box-shadow:none !important}
+.stTextArea textarea::placeholder, .stTextInput input::placeholder {
+  color:__MUTED__ !important; opacity:1}
+.stButton > button, .stDownloadButton > button, [data-testid="stFileUploader"] button {
+  background:__BTN_BG__; color:__BTN_TEXT__; border:1px solid __BTN_BORDER__;
+  border-radius:999px; font-weight:600; padding:.45rem 1.15rem;
+  transition:background .15s ease, border-color .15s ease}
+.stButton > button p, .stDownloadButton > button p,
+[data-testid="stFileUploader"] button p {color:inherit !important}
+.stButton > button:hover, .stDownloadButton > button:hover,
+[data-testid="stFileUploader"] button:hover {
+  background:__BTN_HOVER__; color:__BTN_TEXT__; border-color:__PRIMARY__}
+.stButton > button[kind="primary"], [data-testid="stBaseButton-primary"] {
+  background:__PRIMARY__ !important; color:#ffffff !important;
+  border:1px solid __PRIMARY__ !important}
+.stButton > button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {
+  background:__PRIMARY_HOVER__ !important; border-color:__PRIMARY_HOVER__ !important}
+[data-testid="stFileUploader"] section {
+  background:__INPUT__; border:1px dashed __BORDER__; border-radius:8px; color:__MUTED__}
+[data-testid="stFileUploader"] small, [data-testid="stFileUploader"] span {color:__MUTED__}
+button[data-baseweb="tab"] {color:__MUTED__; font-weight:600}
+button[data-baseweb="tab"] p {color:inherit}
+button[data-baseweb="tab"][aria-selected="true"] {color:__LINK__}
+[data-baseweb="tab-highlight"] {background:__PRIMARY__}
+[data-baseweb="tab-border"] {background:__BORDER__}
+div[data-testid="stAlert"] {border-radius:8px; border:1px solid __BORDER__;
+  background:__CARD__; color:__TEXT__}
+div[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {
+  background:__GOOD_BG__; color:__GOOD_TEXT__}
+div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
+  background:__BAD_BG__; color:__BAD_TEXT__}
+div[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
+  background:__PREF_BG__; color:__PREF_TEXT__}
+div[data-testid="stAlert"] p {color:inherit !important}
+.chip {display:inline-block; padding:.25rem .75rem; margin:.15rem; border-radius:999px;
+  font-size:.85rem; font-weight:600}
+.good {background:__GOOD_BG__; color:__GOOD_TEXT__}
+.bad {background:__BAD_BG__; color:__BAD_TEXT__}
+.pref {background:__PREF_BG__; color:__PREF_TEXT__}
+[data-testid="stMetric"] {background:__CARD__; border:1px solid __BORDER__;
+  border-radius:8px; padding:.8rem 1rem}
+[data-testid="stMetricLabel"] p {color:__MUTED__}
+[data-testid="stMetricValue"] {color:__TEXT__; font-weight:700}
+[data-testid="stDataFrame"] {border:1px solid __BORDER__; border-radius:8px}
+[data-testid="stExpander"] {background:__CARD__; border:1px solid __BORDER__; border-radius:8px}
+.bar {height:16px; background:__BORDER__; border-radius:999px; overflow:hidden; margin:.4rem 0 1rem}
+.fill {height:100%; width:var(--w); border-radius:999px;
+  background:linear-gradient(90deg, __PRIMARY__, __LINK__); animation:grow .9s ease both}
+hr {border-color:__BORDER__}
+@media (max-width:700px) {.hero {padding:1.3rem} .hero h1 {font-size:1.55rem}}
+@media (prefers-reduced-motion: reduce) {
+  .block-container, .fill {animation:none}
+}
 </style>
 """
-for key, value in theme.items():
-    CSS = CSS.replace(f"__{key.upper()}__", value)
+for _key, _value in theme.items():
+    CSS = CSS.replace("__" + _key.upper() + "__", _value)
 st.markdown(CSS, unsafe_allow_html=True)
 
-# ---------- small helpers ----------
+
 def api_post(path, **kwargs):
-    response = requests.post(API + path, timeout=60, **kwargs)
+    response = requests.post(f"{API}{path}", timeout=60, **kwargs)
     if not response.ok:
-        detail = response.json().get("detail", response.text) if response.text else "Request failed"
-        raise RuntimeError(detail)
+        detail = response.json().get("detail", response.text)
+        raise RuntimeError(detail or f"Request failed ({response.status_code})")
     return response.json()
 
 
+def chips(items, cls):
+    if not items:
+        return "<span class='muted'>None</span>"
+    return " ".join(
+        f"<span class='chip {cls}'>{html.escape(str(item))}</span>" for item in items
+    )
+
+
 def split_skills(text):
-    return [s.strip() for s in text.split(",") if s.strip()]
+    return [skill.strip() for skill in text.split(",") if skill.strip()]
 
 
-def chips(skills, css_class):
-    if not skills:
-        return '<span class="muted">None</span>'
-    return "".join(f'<span class="chip {css_class}">{html.escape(s)}</span>' for s in skills)
-
-
-defaults = {"job_text": "", "resume_text": "", "role": "", "required": "", "preferred": "",
-            "candidate_name": "", "candidate_skills": "", "result": None}
+defaults = {
+    "job_text": "", "resume_text": "", "role": "", "required": "", "preferred": "",
+    "candidate_name": "", "candidate_skills": "", "result": None,
+}
 for key, value in defaults.items():
     st.session_state.setdefault(key, value)
 
-# ---------- sidebar ----------
-st.sidebar.title("💼 Placement Assistant")
-st.sidebar.caption("Groq parsing · FastAPI · SQLite")
-try:
-    healthy = requests.get(API + "/health", timeout=15).ok
-    if healthy:
-        st.sidebar.success("Backend connected")
-    else:
-        st.sidebar.error("Backend offline")
-except requests.RequestException:
-    st.sidebar.error("Backend offline — start: uvicorn main:app --reload")
-if st.sidebar.button("✨ Load sample data", use_container_width=True):
-    st.session_state.update({
-        "job_text": "Python Developer at Acme. Required: Python, SQL, FastAPI. Preferred: Docker, Streamlit.",
-        "resume_text": "Demo Candidate. Skills: Python, SQL, Streamlit. 2 years experience.",
-        "role": "Python Developer", "required": "Python, SQL, FastAPI",
-        "preferred": "Docker, Streamlit", "candidate_name": "Demo Candidate",
-        "candidate_skills": "Python, SQL, Streamlit", "result": None})
-    st.rerun()
-st.sidebar.caption("Tip: sample data works without a Groq key. Parsing real text needs GROQ_API_KEY in the backend .env.")
+with st.sidebar:
+    st.title("💼 Placement Assistant")
+    st.caption("Groq parsing · FastAPI · SQLite")
+    try:
+        healthy = requests.get(f"{API}/health", timeout=15).ok
+    except Exception:
+        healthy = False
+    st.success("Backend connected") if healthy else st.error(
+        "Backend offline — start it first")
+    if st.button("✨ Load sample data", use_container_width=True):
+        st.session_state.update(
+            job_text=("Python Developer at Acme. Required: Python, SQL, FastAPI. "
+                      "Preferred: Docker, Streamlit."),
+            resume_text="Demo Candidate. Skills: Python, SQL, Streamlit. 2 years experience.",
+            role="Python Developer", required="Python, SQL, FastAPI",
+            preferred="Docker, Streamlit", candidate_name="Demo Candidate",
+            candidate_skills="Python, SQL, Streamlit", result=None,
+        )
+        st.rerun()
+    st.caption("Tip: sample data works without a Groq key. Parsing real text "
+               "needs GROQ_API_KEY in the backend .env.")
 
-st.markdown('<div class="hero"><h1>AI Job Placement Assistant</h1>'
-            '<p>Paste a job, add a resume, and get a clear, explainable match score.</p></div>',
-            unsafe_allow_html=True)
+st.markdown(
+    "<div class='hero'><h1>AI Job Placement Assistant</h1>"
+    "<p>Paste a job, add a resume, and get a clear, explainable match score.</p></div>",
+    unsafe_allow_html=True,
+)
 
-match_tab, history_tab, about_tab = st.tabs(["🎯 Match", "🗂️ History", "ℹ️ How it works"])
+tab_match, tab_history, tab_about = st.tabs(["🎯 Match", "🗂️ History", "ℹ️ How it works"])
 
-with match_tab:
+with tab_match:
     left, right = st.columns(2, gap="large")
     with left:
-        st.markdown('<div class="card"><h3>1 · Job description</h3></div>', unsafe_allow_html=True)
+        st.markdown("<div class='card'><h3>1 · Job description</h3></div>",
+                    unsafe_allow_html=True)
         st.text_area("Paste the job description", key="job_text", height=150)
         if st.button("Parse job with Groq", use_container_width=True):
             try:
-                with st.spinner("Reading the job description…"):
-                    job = api_post("/parse-job", json={"text": st.session_state.job_text})
-                st.session_state.update({"role": job.get("role") or "",
-                    "required": ", ".join(job.get("required_skills") or []),
-                    "preferred": ", ".join(job.get("preferred_skills") or [])})
-                st.success("Job parsed. You can edit the skills below.")
+                with st.spinner("Groq is reading the job…"):
+                    data = api_post("/parse-job",
+                                    json={"text": st.session_state.job_text})
+                st.session_state.role = data.get("role") or ""
+                st.session_state.required = ", ".join(data.get("required_skills", []))
+                st.session_state.preferred = ", ".join(data.get("preferred_skills", []))
+                st.success("Job parsed. Review the skills before matching.")
                 st.rerun()
-            except Exception as error:
-                st.error(str(error))
+            except Exception as exc:
+                st.error(str(exc))
         st.text_input("Role", key="role")
         st.text_input("Required skills (comma separated)", key="required")
         st.text_input("Preferred skills (comma separated)", key="preferred")
+
     with right:
-        st.markdown('<div class="card"><h3>2 · Candidate resume</h3></div>', unsafe_allow_html=True)
-        uploaded = st.file_uploader("Upload PDF, DOCX or TXT", type=["pdf", "docx", "txt"])
+        st.markdown("<div class='card'><h3>2 · Candidate resume</h3></div>",
+                    unsafe_allow_html=True)
+        uploaded = st.file_uploader("Upload PDF, DOCX or TXT",
+                                    type=["pdf", "docx", "txt"])
         st.text_area("…or paste resume text", key="resume_text", height=105)
         if st.button("Parse resume with Groq", use_container_width=True):
             try:
-                with st.spinner("Reading the resume…"):
+                with st.spinner("Groq is reading the resume…"):
                     if uploaded:
-                        candidate = api_post("/parse-resume", files={"file": (uploaded.name, uploaded.getvalue())})
+                        data = api_post("/parse-resume", files={
+                            "file": (uploaded.name, uploaded.getvalue())})
                     else:
-                        candidate = api_post("/parse-resume", data={"text": st.session_state.resume_text})
-                st.session_state.update({"candidate_name": candidate.get("name") or "",
-                    "candidate_skills": ", ".join(candidate.get("skills") or [])})
-                st.success("Resume parsed. You can edit the skills below.")
+                        data = api_post("/parse-resume",
+                                        data={"text": st.session_state.resume_text})
+                st.session_state.candidate_name = data.get("name") or ""
+                st.session_state.candidate_skills = ", ".join(data.get("skills", []))
+                st.success("Resume parsed. Review the skills before matching.")
                 st.rerun()
-            except Exception as error:
-                st.error(str(error))
+            except Exception as exc:
+                st.error(str(exc))
         st.text_input("Candidate name", key="candidate_name")
         st.text_input("Candidate skills (comma separated)", key="candidate_skills")
 
     st.write("")
     if st.button("🎯 Calculate match score", type="primary", use_container_width=True):
-        payload = {"job": {"role": st.session_state.role or "Unknown role",
-                           "required_skills": split_skills(st.session_state.required),
-                           "preferred_skills": split_skills(st.session_state.preferred)},
-                   "candidate": {"name": st.session_state.candidate_name or "Unknown candidate",
-                                 "skills": split_skills(st.session_state.candidate_skills)}}
+        payload = {
+            "job": {"role": st.session_state.role or "Unknown role",
+                    "required_skills": split_skills(st.session_state.required),
+                    "preferred_skills": split_skills(st.session_state.preferred)},
+            "candidate": {"name": st.session_state.candidate_name or "Unknown candidate",
+                          "skills": split_skills(st.session_state.candidate_skills)},
+        }
         try:
-            with st.spinner("Scoring and saving to SQLite…"):
-                st.session_state.result = api_post("/match", json=payload)
-        except Exception as error:
-            st.error(str(error))
+            st.session_state.result = api_post("/match", json=payload)
+        except Exception as exc:
+            st.error(str(exc))
 
     result = st.session_state.result
     if result:
         score = float(result["score"])
-        st.markdown(f"""<div class="card"><h2>{score:.1f}% · {html.escape(result['fit'])}</h2>
-        <p class="muted">{html.escape(result['candidate_name'])} for {html.escape(result['role'])} — saved to history.</p>
-        <div class="bar"><div class="fill" style="--w:{score}%"></div></div>
-        <h4>Matched required skills</h4>{chips(result['matched_skills'], 'good')}
-        <h4>Missing required skills</h4>{chips(result['missing_skills'], 'bad')}
-        <h4>Matched preferred skills</h4>{chips(result.get('matched_preferred_skills', []), 'pref')}</div>""",
-                    unsafe_allow_html=True)
+        st.markdown(
+            f"<div class='card'><h2>{score:.1f}% — {html.escape(result['fit'])}</h2>"
+            f"<p class='muted'>{html.escape(result.get('candidate_name') or 'Candidate')} · "
+            f"{html.escape(result.get('role') or 'Role')}</p>"
+            f"<div class='bar'><div class='fill' style='--w:{score}%'></div></div>"
+            f"<h4>Matched required skills</h4>{chips(result['matched_skills'], 'good')}"
+            f"<h4>Missing required skills</h4>{chips(result['missing_skills'], 'bad')}"
+            f"<h4>Matched preferred skills</h4>"
+            f"{chips(result.get('matched_preferred_skills', []), 'pref')}</div>",
+            unsafe_allow_html=True,
+        )
         st.download_button("⬇️ Download result JSON", json.dumps(result, indent=2),
                            "match-result.json", "application/json")
 
-with history_tab:
-    st.subheader("Saved matches (SQLite)")
+with tab_history:
+    st.subheader("Saved matches")
     if st.button("🔄 Refresh history"):
         st.rerun()
     try:
-        rows = requests.get(API + "/matches", timeout=30).json()
+        rows = requests.get(f"{API}/matches", timeout=30).json()
         if rows:
-            st.dataframe([{k: row[k] for k in ("candidate_name", "role", "score", "fit", "created_at")} for row in rows],
-                         use_container_width=True, hide_index=True)
+            st.dataframe(
+                [{"candidate": r["candidate_name"], "role": r["role"],
+                  "score": r["score"], "fit": r["fit"],
+                  "created_at": r["created_at"]} for r in rows],
+                use_container_width=True, hide_index=True,
+            )
         else:
-            st.info("No matches yet. Calculate your first match in the Match tab.")
-    except Exception as error:
-        st.error(f"Could not load history: {error}")
+            st.info("No matches saved yet.")
+    except Exception as exc:
+        st.error(f"Could not load history: {exc}")
 
-with about_tab:
-    st.markdown("""### How it works
-1. **Streamlit** (this page) collects the job and resume.
-2. **FastAPI** (`main.py`) receives the request.
-3. **Groq + Pydantic** turn free text into clean job/candidate data.
-4. **Scoring** is simple: 90% required skills + 10% preferred skills.
-5. **SQLite** via SQLModel saves every result for the History tab.
+with tab_about:
+    st.markdown("""
+### How it works
+1. Paste a job and resume, or use **Load sample data**.
+2. Optionally parse with Groq, then review/edit skills.
+3. Calculate match — required skills are worth 90%, preferred 10%.
+4. Results save to SQLite and appear in **History**.
 """)
