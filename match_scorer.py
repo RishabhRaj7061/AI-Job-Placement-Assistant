@@ -1,113 +1,56 @@
-"""Job-match scoring for the AI Job Placement Assistant.
+"""Simple, explainable skill-match scoring.
 
-Compares a candidate's skills with the skills required by a job and
-reports a match percentage, the matched and missing skills, and a
-simple fit label. Skill comparison is case-insensitive and ignores
-extra whitespace, so values extracted by ``job_parser.py`` can be
-passed in directly.
+Score = 90% required skills + 10% preferred skills.
+If a job lists no preferred skills, required skills count for 100%.
 """
 
-from __future__ import annotations
+from job_schema import CandidateSchema, JobSchema, MatchResult
 
-from dataclasses import dataclass
-from typing import Iterable
-
-from job_schema import JobSchema
+ALIASES = {"js": "javascript", "ml": "machine learning", "py": "python"}
 
 
-@dataclass(frozen=True)
-class MatchResult:
-    """Result of comparing candidate skills against job requirements."""
-
-    match_percentage: float
-    matched_skills: list[str]
-    missing_skills: list[str]
-    fit_label: str
+def _clean(skill: str) -> str:
+    name = " ".join(skill.strip().lower().split())
+    return ALIASES.get(name, name)
 
 
-def _normalize(skill: str) -> str:
-    """Return a comparable form of a skill name."""
-    return " ".join(skill.strip().lower().split())
-
-
-def _dedupe(skills: Iterable[str]) -> list[str]:
-    """Drop blank/duplicate skills, keeping the first spelling seen."""
-    seen: set[str] = set()
-    unique: list[str] = []
+def _unique(skills: list[str]) -> list[str]:
+    seen, result = set(), []
     for skill in skills:
-        key = _normalize(skill)
+        key = _clean(skill)
         if key and key not in seen:
             seen.add(key)
-            unique.append(skill.strip())
-    return unique
+            result.append(skill.strip())
+    return result
 
 
-def _fit_label(match_percentage: float) -> str:
-    """Map a match percentage to a human-readable fit label."""
-    if match_percentage >= 75:
-        return "Strong fit"
-    if match_percentage >= 50:
-        return "Good fit"
-    if match_percentage >= 25:
-        return "Partial fit"
-    return "Low fit"
+def score_match(job: JobSchema, candidate: CandidateSchema) -> MatchResult:
+    candidate_skills = {_clean(s) for s in candidate.skills}
+    required = _unique(job.required_skills)
+    preferred = _unique(job.preferred_skills)
+    matched = [s for s in required if _clean(s) in candidate_skills]
+    missing = [s for s in required if _clean(s) not in candidate_skills]
+    matched_preferred = [s for s in preferred if _clean(s) in candidate_skills]
 
-
-def score_skill_match(
-    candidate_skills: Iterable[str],
-    required_skills: Iterable[str],
-) -> MatchResult:
-    """Score how well a candidate's skills cover a job's requirements.
-
-    Args:
-        candidate_skills: Skills the candidate has (e.g. from a resume).
-        required_skills: Skills the job asks for.
-
-    Returns:
-        A ``MatchResult`` with the percentage of required skills the
-        candidate has, which skills matched, which are missing, and a
-        fit label. If the job lists no required skills, the match is
-        reported as 100% because there is nothing to miss.
-    """
-    required = _dedupe(required_skills)
-    candidate_keys = {_normalize(skill) for skill in candidate_skills}
-
-    matched = [skill for skill in required if _normalize(skill) in candidate_keys]
-    missing = [skill for skill in required if _normalize(skill) not in candidate_keys]
-
-    if required:
-        percentage = round(len(matched) / len(required) * 100, 1)
+    required_score = len(matched) / len(required) if required else 0
+    if preferred:
+        score = 90 * required_score + 10 * len(matched_preferred) / len(preferred)
     else:
-        percentage = 100.0
-
+        score = 100 * required_score
+    score = round(score, 1)
+    fit = "Strong fit" if score >= 75 else "Good fit" if score >= 50 else "Needs improvement"
     return MatchResult(
-        match_percentage=percentage,
+        candidate_name=candidate.name,
+        role=job.role,
+        score=score,
+        fit=fit,
         matched_skills=matched,
         missing_skills=missing,
-        fit_label=_fit_label(percentage),
+        matched_preferred_skills=matched_preferred,
     )
-
-
-def score_candidate_for_job(
-    candidate_skills: Iterable[str],
-    job: JobSchema,
-) -> MatchResult:
-    """Score a candidate against a parsed ``JobSchema`` job."""
-    return score_skill_match(candidate_skills, job.required_skills)
 
 
 if __name__ == "__main__":
-    demo_job = JobSchema(
-        job_title="Python Developer",
-        company_name="Example Corp",
-        required_skills=["Python", "FastAPI", "SQL", "Docker"],
-        experience_required="1+ years",
-        location="Remote",
-    )
-    result = score_candidate_for_job(
-        ["python", "FastAPI", "Streamlit", "Git"],
-        demo_job,
-    )
-    print(f"Match: {result.match_percentage}% ({result.fit_label})")
-    print(f"Matched skills: {', '.join(result.matched_skills) or 'none'}")
-    print(f"Missing skills: {', '.join(result.missing_skills) or 'none'}")
+    demo_job = JobSchema(role="Python Developer", required_skills=["Python", "SQL"], preferred_skills=["FastAPI"])
+    demo_candidate = CandidateSchema(name="Demo Candidate", skills=["python", "FastAPI"])
+    print(score_match(demo_job, demo_candidate).model_dump())
