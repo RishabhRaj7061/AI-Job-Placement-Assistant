@@ -218,18 +218,6 @@ with st.sidebar:
         st.success("Backend connected")
     else:
         st.error("Backend offline — start it first")
-    if st.button("✨ Load sample data", use_container_width=True):
-        st.session_state.update(
-            job_text=("Python Developer at Acme. Required: Python, SQL, FastAPI. "
-                      "Preferred: Docker, Streamlit."),
-            resume_text="Demo Candidate. Skills: Python, SQL, Streamlit. 2 years experience.",
-            role="Python Developer", required="Python, SQL, FastAPI",
-            preferred="Docker, Streamlit", candidate_name="Demo Candidate",
-            candidate_skills="Python, SQL, Streamlit", result=None,
-        )
-        st.rerun()
-    st.caption("Tip: sample data works without a Groq key. Parsing real text "
-               "needs GROQ_API_KEY in the backend .env.")
 
 st.markdown(
     "<div class='hero'><h1>AI Job Placement Assistant</h1>"
@@ -338,7 +326,7 @@ with tab_history:
 with tab_about:
     st.markdown("""
 ### How it works
-1. Paste a job and resume, or use **Load sample data**.
+1. Paste a job description and a resume (or upload a PDF, DOCX or TXT resume).
 2. Optionally parse with Groq, then review/edit skills.
 3. Calculate match — required skills are worth 90%, preferred 10%.
 4. Results save to SQLite and appear in **History**.
