@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.pytest_cache/
 
 # Virtual environments
 .venv/
@@ -20,6 +21,9 @@ env/
 RESUMES/
 data/uploads/
 data/indexes/
+
+# Local SQLite database
+*.db
 
 # Local lockfile backups
 uv.lock.backup
