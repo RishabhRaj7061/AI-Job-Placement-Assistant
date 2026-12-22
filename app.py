@@ -177,8 +177,10 @@ with st.sidebar:
         healthy = requests.get(f"{API}/health", timeout=15).ok
     except Exception:
         healthy = False
-    st.success("Backend connected") if healthy else st.error(
-        "Backend offline — start it first")
+    if healthy:
+        st.success("Backend connected")
+    else:
+        st.error("Backend offline — start it first")
     if st.button("✨ Load sample data", use_container_width=True):
         st.session_state.update(
             job_text=("Python Developer at Acme. Required: Python, SQL, FastAPI. "
