@@ -49,10 +49,14 @@ div[data-testid="stTextArea"] textarea, div[data-testid="stTextInput"] input {
 .stButton button, .stDownloadButton button {background:__CARD__ !important; color:__TEXT__ !important;
   border:1px solid __BORDER__ !important; border-radius:999px; font-weight:700;
   transition:transform .18s ease, box-shadow .18s ease}
-.stButton button[kind="primary"] {background:linear-gradient(90deg,#2563eb,#7c3aed) !important; color:white !important; border:none !important}
+.stButton button p, .stDownloadButton button p {color:inherit !important}
+.stButton button[kind="primary"], .stButton button[data-testid="baseButton-primary"] {
+  background:linear-gradient(90deg,#2563eb,#7c3aed) !important; color:white !important; border:none !important}
 .stButton button:hover, .stDownloadButton button:hover {transform:translateY(-2px); box-shadow:0 10px 22px rgba(37,99,235,.25)}
-div[data-testid="stAlert"] {border-radius:14px}
+div[data-testid="stAlert"] {background:#dcfce7 !important; border-radius:14px}
 div[data-testid="stAlert"] p {color:#14532d !important}
+div[data-testid="stFileUploader"] section {background:__CARD__ !important; border:1px dashed __BORDER__ !important; border-radius:14px}
+div[data-testid="stFileUploader"] span, div[data-testid="stFileUploader"] small {color:__MUTED__ !important}
 section[data-testid="stSidebar"] {background:__CARD__; border-right:1px solid __BORDER__}
 button[data-baseweb="tab"] {color:__TEXT__ !important; font-weight:700}
 @media (prefers-reduced-motion: reduce) {* {animation:none !important; transition:none !important}}
