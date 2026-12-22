@@ -46,9 +46,15 @@ h1,h2,h3,p,label,.stMarkdown {color:__TEXT__ !important}
 .fill {height:100%; width:var(--w); border-radius:999px; background:linear-gradient(90deg,#22c55e,#2563eb); animation:grow 1s ease both}
 div[data-testid="stTextArea"] textarea, div[data-testid="stTextInput"] input {
   background:__CARD__ !important; color:__TEXT__ !important; border:1px solid __BORDER__ !important; border-radius:14px !important}
-.stButton button {border-radius:999px; font-weight:700; transition:transform .18s ease, box-shadow .18s ease}
-.stButton button:hover {transform:translateY(-2px); box-shadow:0 10px 22px rgba(37,99,235,.25)}
+.stButton button, .stDownloadButton button {background:__CARD__ !important; color:__TEXT__ !important;
+  border:1px solid __BORDER__ !important; border-radius:999px; font-weight:700;
+  transition:transform .18s ease, box-shadow .18s ease}
+.stButton button[kind="primary"] {background:linear-gradient(90deg,#2563eb,#7c3aed) !important; color:white !important; border:none !important}
+.stButton button:hover, .stDownloadButton button:hover {transform:translateY(-2px); box-shadow:0 10px 22px rgba(37,99,235,.25)}
+div[data-testid="stAlert"] {border-radius:14px}
+div[data-testid="stAlert"] p {color:#14532d !important}
 section[data-testid="stSidebar"] {background:__CARD__; border-right:1px solid __BORDER__}
+button[data-baseweb="tab"] {color:__TEXT__ !important; font-weight:700}
 @media (prefers-reduced-motion: reduce) {* {animation:none !important; transition:none !important}}
 </style>
 """
@@ -84,8 +90,11 @@ for key, value in defaults.items():
 st.sidebar.title("💼 Placement Assistant")
 st.sidebar.caption("Groq parsing · FastAPI · SQLite")
 try:
-    healthy = requests.get(API + "/health", timeout=3).ok
-    st.sidebar.success("Backend connected") if healthy else st.sidebar.error("Backend offline")
+    healthy = requests.get(API + "/health", timeout=15).ok
+    if healthy:
+        st.sidebar.success("Backend connected")
+    else:
+        st.sidebar.error("Backend offline")
 except requests.RequestException:
     st.sidebar.error("Backend offline — start: uvicorn main:app --reload")
 if st.sidebar.button("✨ Load sample data", use_container_width=True):
@@ -174,7 +183,7 @@ with history_tab:
     if st.button("🔄 Refresh history"):
         st.rerun()
     try:
-        rows = requests.get(API + "/matches", timeout=10).json()
+        rows = requests.get(API + "/matches", timeout=30).json()
         if rows:
             st.dataframe([{k: row[k] for k in ("candidate_name", "role", "score", "fit", "created_at")} for row in rows],
                          use_container_width=True, hide_index=True)
