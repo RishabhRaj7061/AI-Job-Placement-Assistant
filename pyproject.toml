@@ -1,13 +1,23 @@
 [project]
-name = "day5"
-version = "0.1.0"
-description = "Add your description here"
+name = "ai-job-placement-assistant"
+version = "0.2.0"
+description = "Streamlit + FastAPI app that parses jobs and resumes with Groq and scores skill matches"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.115",
     "groq>=1.5.0",
+    "httpx>=0.27",
     "pydantic>=2.13.4",
     "pypdf>=6.14.2",
     "python-docx>=1.2.0",
     "python-dotenv>=1.2.2",
+    "python-multipart>=0.0.9",
+    "requests>=2.32",
+    "sqlmodel>=0.0.22",
+    "streamlit>=1.40",
+    "uvicorn>=0.30",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
