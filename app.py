@@ -1,6 +1,6 @@
 """Streamlit frontend. Run: streamlit run app.py
 
-Clean UI with a light/dark toggle: LinkedIn-style light mode and
+Clean UI with Light/Dark theme buttons: LinkedIn-style light mode and
 GitHub-style dark mode. It talks to the FastAPI backend (main.py);
 it never calls Groq or the database directly.
 """
@@ -19,7 +19,17 @@ st.set_page_config(page_title="AI Job Placement Assistant", page_icon="💼", la
 # near-black text #191919. Dark = GitHub: #0d1117 canvas, #161b22 cards,
 # #e6edf3 text, blue links #58a6ff. Every text/background pair below is
 # picked for readable contrast in BOTH modes (muted text included).
-dark = st.sidebar.toggle("🌙 Dark mode", value=False)
+# Theme lives in session_state and is set by button callbacks, so clicking
+# Light/Dark always applies on the very next rerun (no toggle widget state
+# to get out of sync).
+st.session_state.setdefault("dark_mode", False)
+
+
+def set_dark_mode(value):
+    st.session_state.dark_mode = value
+
+
+dark = bool(st.session_state.dark_mode)
 theme = {
     "bg": "#0d1117" if dark else "#f4f2ee",
     "card": "#161b22" if dark else "#ffffff",
@@ -154,6 +164,24 @@ def api_post(path, **kwargs):
     return response.json()
 
 
+# Cached so theme-button reruns stay instant: without this, every click
+# blocked on the health/history HTTP calls and felt like a dead button.
+@st.cache_data(ttl=60, show_spinner=False)
+def backend_healthy():
+    try:
+        return requests.get(f"{API}/health", timeout=15).ok
+    except Exception:
+        return False
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def fetch_history():
+    try:
+        return requests.get(f"{API}/matches", timeout=30).json(), None
+    except Exception as exc:
+        return None, str(exc)
+
+
 def chips(items, cls):
     if not items:
         return "<span class='muted'>None</span>"
@@ -174,13 +202,19 @@ for key, value in defaults.items():
     st.session_state.setdefault(key, value)
 
 with st.sidebar:
+    st.markdown("**Theme**")
+    theme_light, theme_dark = st.columns(2)
+    theme_light.button("☀️ Light", key="theme_light",
+                       type="primary" if not dark else "secondary",
+                       use_container_width=True,
+                       on_click=set_dark_mode, args=(False,))
+    theme_dark.button("🌙 Dark", key="theme_dark",
+                      type="primary" if dark else "secondary",
+                      use_container_width=True,
+                      on_click=set_dark_mode, args=(True,))
     st.title("💼 Placement Assistant")
     st.caption("Groq parsing · FastAPI · SQLite")
-    try:
-        healthy = requests.get(f"{API}/health", timeout=15).ok
-    except Exception:
-        healthy = False
-    if healthy:
+    if backend_healthy():
         st.success("Backend connected")
     else:
         st.error("Backend offline — start it first")
@@ -262,6 +296,7 @@ with tab_match:
         }
         try:
             st.session_state.result = api_post("/match", json=payload)
+            fetch_history.clear()
         except Exception as exc:
             st.error(str(exc))
 
@@ -285,20 +320,20 @@ with tab_match:
 with tab_history:
     st.subheader("Saved matches")
     if st.button("🔄 Refresh history"):
+        fetch_history.clear()
         st.rerun()
-    try:
-        rows = requests.get(f"{API}/matches", timeout=30).json()
-        if rows:
-            st.dataframe(
-                [{"candidate": r["candidate_name"], "role": r["role"],
-                  "score": r["score"], "fit": r["fit"],
-                  "created_at": r["created_at"]} for r in rows],
-                use_container_width=True, hide_index=True,
-            )
-        else:
-            st.info("No matches saved yet.")
-    except Exception as exc:
-        st.error(f"Could not load history: {exc}")
+    rows, history_error = fetch_history()
+    if history_error:
+        st.error(f"Could not load history: {history_error}")
+    elif rows:
+        st.dataframe(
+            [{"candidate": r["candidate_name"], "role": r["role"],
+              "score": r["score"], "fit": r["fit"],
+              "created_at": r["created_at"]} for r in rows],
+            use_container_width=True, hide_index=True,
+        )
+    else:
+        st.info("No matches saved yet.")
 
 with tab_about:
     st.markdown("""
