@@ -77,6 +77,7 @@ section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label {colo
 .card h2, .card h3, .card h4 {margin:.35rem 0; font-size:1.25rem}
 .muted {color:__MUTED__}
 [data-testid="stWidgetLabel"] p {color:__TEXT__; font-weight:600; font-size:.9rem}
+[data-testid="stCaptionContainer"] {opacity:1}
 [data-testid="stCaptionContainer"] p, .stCaption {color:__MUTED__ !important}
 .stTextArea textarea, .stTextInput input, .stSelectbox select {
   background:__INPUT__ !important; color:__TEXT__ !important;
@@ -110,6 +111,7 @@ button[data-baseweb="tab"][aria-selected="true"] {color:__LINK__}
 [data-baseweb="tab-border"] {background:__BORDER__}
 div[data-testid="stAlert"] {border-radius:8px; border:1px solid __BORDER__;
   background:__CARD__; color:__TEXT__}
+div[data-testid="stAlert"] > div {background:transparent !important; color:inherit}
 div[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {
   background:__GOOD_BG__; color:__GOOD_TEXT__}
 div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
@@ -117,6 +119,7 @@ div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
 div[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
   background:__PREF_BG__; color:__PREF_TEXT__}
 div[data-testid="stAlert"] p {color:inherit !important}
+div[data-testid="stAlert"] svg {color:inherit}
 .chip {display:inline-block; padding:.25rem .75rem; margin:.15rem; border-radius:999px;
   font-size:.85rem; font-weight:600}
 .good {background:__GOOD_BG__; color:__GOOD_TEXT__}
