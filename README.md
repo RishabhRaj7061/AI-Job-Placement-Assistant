@@ -1,75 +1,109 @@
 # AI Job Placement Assistant
 
-An early-stage Python project that uses a Groq-hosted LLM to extract structured data from job descriptions and resumes, validated with Pydantic schemas, and scores how well a candidate's skills match a job.
+A small, easy-to-explain full-stack Python project: paste a job description, add a candidate resume, and get a clear skill-match score with matched and missing skills.
 
-## What it does
+![Tests](https://github.com/RishabhRaj7061/AI-Job-Placement-Assistant/actions/workflows/tests.yml/badge.svg)
 
-- **Job description parsing** (`job_parser.py`) — extracts job title, company, required skills, experience, location, and salary (when mentioned) from raw job-description text.
-- **Resume parsing** (`job_parser.py`) — extracts text from a resume PDF and parses candidate name, skills, experience, and education.
-- **Structured schemas** (`job_schema.py`) — defines the `JobSchema` Pydantic model used to validate the LLM's JSON output.
-- **Job-match scoring** (`match_scorer.py`) — compares candidate skills with a job's required skills (case-insensitive) and returns a match percentage, matched skills, missing skills (skill gap), and a fit label (Strong / Good / Partial / Low fit).
-
-> Note: `main.py` is currently a placeholder entry point; the parsing logic lives in `job_parser.py`.
-
-## Tech stack
-
-- Python 3.14+
-- Groq API (`llama-3.3-70b-versatile`)
-- Pydantic
-- pdfplumber (PDF text extraction)
-- python-dotenv
-
-## How to run
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/RishabhRaj7061/AI-Job-Placement-Assistant.git
-   cd AI-Job-Placement-Assistant
-   ```
-
-2. Install the dependencies listed in `pyproject.toml` (for example with `uv sync`, or `pip install groq pydantic pdfplumber python-dotenv`).
-
-3. Create a `.env` file with your Groq API key:
-
-   ```text
-   GROQ_API_KEY=your_key_here
-   ```
-
-4. Use the parser functions from Python:
-
-   ```python
-   from job_parser import parse_job_description, parse_resume
-
-   job = parse_job_description("...job description text...")
-   resume = parse_resume("path/to/resume.pdf")
-   print(job)
-   print(resume)
-   ```
-
-5. Score a candidate against a job:
-
-   ```python
-   from match_scorer import score_candidate_for_job, score_skill_match
-
-   result = score_skill_match(
-       candidate_skills=["Python", "FastAPI", "Streamlit"],
-       required_skills=["Python", "FastAPI", "SQL", "Docker"],
-   )
-   print(result.match_percentage, result.fit_label)
-   print("Matched:", result.matched_skills)
-   print("Missing:", result.missing_skills)
-   ```
-
-   Or run the built-in demo: `python match_scorer.py`
-
-## Project structure
+## Architecture
 
 ```text
-AI-Job-Placement-Assistant/
-├── job_parser.py   # LLM-based job description and resume parsing
-├── job_schema.py   # Pydantic schema for structured job output
-├── match_scorer.py # Job-match scoring and skill gap analysis
-├── main.py         # Placeholder entry point
-└── pyproject.toml  # Project metadata and dependencies
+Streamlit frontend (app.py)
+        |  HTTP requests
+        v
+FastAPI backend (main.py)
+        |-- Groq LLM + Pydantic parsing (job_parser.py, job_schema.py)
+        |-- Explainable scoring (match_scorer.py)
+        `-- SQLite database via SQLModel (database.py) -> app.db
 ```
+
+| Layer | Tool | File |
+| --- | --- | --- |
+| Frontend | Streamlit, animated light/dark UI | `app.py` |
+| Backend | FastAPI + Uvicorn | `main.py` |
+| AI parsing | Groq LLM, JSON output checked by Pydantic | `job_parser.py`, `job_schema.py` |
+| Scoring | Plain Python, no black box | `match_scorer.py` |
+| Database | SQLite through SQLModel/SQLAlchemy | `database.py` |
+| Tests | pytest + GitHub Actions | `tests/test_app.py`, `.github/workflows/tests.yml` |
+
+## Features
+
+- Parse a job description into role, company, location, salary, required/preferred skills and experience.
+- Parse a resume from PDF, DOCX, TXT upload, or pasted text.
+- Edit parsed skills before scoring, so a human can correct the LLM.
+- Explainable score: **90% required skills + 10% preferred skills** (100% required when no preferred skills are listed), with simple aliases such as JS = JavaScript.
+- Animated, readable Streamlit UI with light/dark toggle, sample data, result download and match history.
+- Every match is saved in SQLite and shown in the History tab.
+- Import-safe modules: importing a file never calls the LLM or scans folders.
+
+## Run it
+
+Requires Python 3.11+.
+
+```bash
+git clone https://github.com/RishabhRaj7061/AI-Job-Placement-Assistant.git
+cd AI-Job-Placement-Assistant
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # then put your real GROQ_API_KEY in .env
+```
+
+Start the backend in one terminal:
+
+```bash
+uvicorn main:app --reload
+# API docs: http://127.0.0.1:8000/docs
+```
+
+Start the frontend in a second terminal:
+
+```bash
+streamlit run app.py
+# UI: http://localhost:8501
+```
+
+No Groq key yet? Click **Load sample data** in the sidebar and calculate a match — scoring and SQLite history work without the LLM. Parsing real job/resume text needs `GROQ_API_KEY`.
+
+## API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Check the API is alive |
+| POST | `/parse-job` | Job description text -> structured job |
+| POST | `/parse-resume` | Resume file or text -> structured candidate |
+| POST | `/match` | Job + candidate -> score, saved to SQLite |
+| GET | `/matches` | Saved match history |
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest -q
+```
+
+Tests use a fake Groq client, so they need no API key and no network. They cover scoring, skill aliases, job/resume parsing, TXT extraction, the SQLite round trip, and the FastAPI health/match endpoints. GitHub Actions runs the same tests on every push to `main`.
+
+## Project files
+
+```text
+app.py            Streamlit frontend (light/dark, animated)
+main.py           FastAPI backend endpoints
+database.py       SQLite + SQLModel storage
+job_parser.py     Groq parsing + PDF/DOCX/TXT text extraction
+job_schema.py     Shared Pydantic job/candidate/result models
+match_scorer.py   Explainable skill-match scoring
+tests/test_app.py Automated tests
+requirements.txt  pip dependencies
+pyproject.toml    Project metadata and dependencies
+.env.example      Example environment variables (copy to .env)
+```
+
+## Interview explanation (30 seconds)
+
+"The Streamlit frontend sends the job and resume to a FastAPI backend. The backend uses a Groq LLM to extract structured data, and Pydantic validates that JSON so the rest of the app always receives a clean, predictable shape. Scoring is deliberately simple and explainable — 90% required skills and 10% preferred skills — so I can show exactly which skills matched and which are missing. Each result is saved in SQLite through SQLModel, which gives a match history without needing a separate database server."
+
+## Notes
+
+- Resume text is sent to Groq for parsing; do not upload resumes you do not have permission to process.
+- `app.db` and `.env` are local files and are git-ignored.
+- If you use `uv`, run `uv sync` once to refresh `uv.lock` for the new dependencies.
