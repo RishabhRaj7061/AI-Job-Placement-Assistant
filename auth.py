@@ -7,6 +7,9 @@ Configuration comes from environment variables (see AUTH_SETUP.md):
   SMTP_HOST, SMTP_PORT, SMTP_FROM     optional, default smtp.gmail.com:465
   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECRET
   AUTH_REDIRECT_URI                   optional, defaults to the Render URL
+
+Crash-proof: bad config, malformed session state and provider errors are
+reported to the user instead of raising into the Streamlit app.
 """
 import hashlib
 import hmac
@@ -16,6 +19,7 @@ import re
 import secrets
 import smtplib
 import time
+import urllib.error
 import urllib.request
 from email.message import EmailMessage
 
@@ -26,38 +30,58 @@ GOOGLE_METADATA = "https://accounts.google.com/.well-known/openid-configuration"
 DEFAULT_REDIRECT = "https://ai-job-placement-frontend-1wvp.onrender.com/oauth2callback"
 
 
+def _clean(value):
+    return value.strip() if isinstance(value, str) else ""
+
+
 def valid_email(email):
-    return bool(EMAIL_RE.match((email or "").strip()))
+    return bool(EMAIL_RE.match(_clean(email)))
 
 
 def _digest(email, code):
-    return hashlib.sha256(f"{email.strip().lower()}:{code}".encode()).hexdigest()
+    return hashlib.sha256(f"{_clean(email).lower()}:{code}".encode()).hexdigest()
 
 
 def new_otp(email, now=None, code=None):
     """Return (code_to_email, record_to_store); only the hash is stored."""
     code = code or f"{secrets.randbelow(1_000_000):06d}"
-    record = {"email": email.strip().lower(), "hash": _digest(email, code),
+    record = {"email": _clean(email).lower(), "hash": _digest(email, code),
               "expires": (time.time() if now is None else now) + OTP_TTL, "attempts": 0}
     return code, record
 
 
 def verify_otp(record, email, code, now=None):
-    if not record or record.get("attempts", 0) >= MAX_ATTEMPTS:
+    try:
+        if not isinstance(record, dict) or int(record.get("attempts", 0)) >= MAX_ATTEMPTS:
+            return False
+        if (time.time() if now is None else now) > float(record["expires"]):
+            return False
+        ok = record.get("email") == _clean(email).lower() and hmac.compare_digest(
+            str(record.get("hash", "")), _digest(email, _clean(code)))
+        if not ok:
+            record["attempts"] = int(record.get("attempts", 0)) + 1
+        return ok
+    except Exception:
         return False
-    if (time.time() if now is None else now) > record["expires"]:
-        return False
-    ok = record["email"] == (email or "").strip().lower() and hmac.compare_digest(
-        record["hash"], _digest(email, (code or "").strip()))
-    if not ok:
-        record["attempts"] = record.get("attempts", 0) + 1
-    return ok
+
+
+def _safe(get, name):
+    try:
+        value = get(name)
+    except Exception:
+        return None
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def smtp_config(get):
-    return {"host": get("SMTP_HOST") or "smtp.gmail.com", "port": int(get("SMTP_PORT") or 465),
-            "user": get("SMTP_USER"), "password": get("SMTP_PASSWORD"),
-            "from": get("SMTP_FROM") or get("SMTP_USER"), "brevo": get("BREVO_API_KEY")}
+    try:
+        port = int(_safe(get, "SMTP_PORT") or 465)
+    except (TypeError, ValueError):
+        port = 465
+    return {"host": _safe(get, "SMTP_HOST") or "smtp.gmail.com", "port": port,
+            "user": _safe(get, "SMTP_USER"), "password": _safe(get, "SMTP_PASSWORD"),
+            "from": _safe(get, "SMTP_FROM") or _safe(get, "SMTP_USER"),
+            "brevo": _safe(get, "BREVO_API_KEY")}
 
 
 def _otp_text(code):
@@ -66,7 +90,13 @@ def _otp_text(code):
 
 
 def send_otp(email, code, cfg, smtp_factory=None, http_opener=None):
+    email = _clean(email)
+    if not valid_email(email):
+        raise ValueError("enter a valid email address")
+    cfg = cfg if isinstance(cfg, dict) else {}
     if cfg.get("brevo"):
+        if not valid_email(cfg.get("from") or ""):
+            raise ValueError("set SMTP_USER to the verified Brevo sender email")
         payload = {"sender": {"name": "AI Job Placement Assistant", "email": cfg["from"]},
                    "to": [{"email": email}], "subject": "Your login code",
                    "textContent": _otp_text(code)}
@@ -74,8 +104,14 @@ def send_otp(email, code, cfg, smtp_factory=None, http_opener=None):
             "https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode(),
             headers={"api-key": cfg["brevo"], "Content-Type": "application/json"}, method="POST")
         opener = http_opener or urllib.request.urlopen
-        with opener(req, timeout=20):
-            pass
+        try:
+            with opener(req, timeout=20):
+                pass
+        except urllib.error.HTTPError as exc:
+            raise ValueError(f"email provider rejected the request (HTTP {exc.code}); "
+                             "check BREVO_API_KEY and the verified sender") from None
+        except Exception:
+            raise ValueError("could not reach the email provider; try again") from None
         return
     if not cfg.get("user") or not cfg.get("password"):
         raise ValueError("set BREVO_API_KEY, or SMTP_USER and SMTP_PASSWORD "
@@ -83,38 +119,47 @@ def send_otp(email, code, cfg, smtp_factory=None, http_opener=None):
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = "Your login code", cfg["from"], email
     msg.set_content(_otp_text(code))
-    factory = smtp_factory or (smtplib.SMTP_SSL if cfg["port"] == 465 else smtplib.SMTP)
-    with factory(cfg["host"], cfg["port"], timeout=20) as server:
-        if cfg["port"] != 465:
-            server.starttls()
-        server.login(cfg["user"], cfg["password"])
-        server.send_message(msg)
+    factory = smtp_factory or (smtplib.SMTP_SSL if cfg.get("port") == 465 else smtplib.SMTP)
+    try:
+        with factory(cfg.get("host") or "smtp.gmail.com", cfg.get("port") or 465,
+                     timeout=20) as server:
+            if cfg.get("port") != 465:
+                server.starttls()
+            server.login(cfg["user"], cfg["password"])
+            server.send_message(msg)
+    except Exception:
+        raise ValueError("could not send email via SMTP; check SMTP settings "
+                         "(Render free blocks outbound SMTP, use BREVO_API_KEY)") from None
 
 
 def google_config(get):
-    return {"client_id": get("GOOGLE_CLIENT_ID"), "client_secret": get("GOOGLE_CLIENT_SECRET"),
-            "cookie_secret": get("AUTH_COOKIE_SECRET"),
-            "redirect_uri": get("AUTH_REDIRECT_URI") or DEFAULT_REDIRECT}
+    return {"client_id": _safe(get, "GOOGLE_CLIENT_ID"),
+            "client_secret": _safe(get, "GOOGLE_CLIENT_SECRET"),
+            "cookie_secret": _safe(get, "AUTH_COOKIE_SECRET"),
+            "redirect_uri": _safe(get, "AUTH_REDIRECT_URI") or DEFAULT_REDIRECT}
 
 
 def ensure_google_secrets(cfg, path=".streamlit/secrets.toml"):
     """Streamlit's st.login reads [auth] from secrets.toml; on Render only
     env vars exist, so materialize the file from them when complete."""
-    if not all(cfg.get(k) for k in ("client_id", "client_secret", "cookie_secret")):
-        return False
     try:
+        if not isinstance(cfg, dict) or not all(
+                cfg.get(k) for k in ("client_id", "client_secret", "cookie_secret")):
+            return False
+        if any('"' in str(v) or "\n" in str(v) for v in cfg.values()):
+            return False
         existing = open(path).read() if os.path.exists(path) else ""
-    except OSError:
-        existing = ""
-    if "[auth]" in existing:
+        if "[auth]" in existing:
+            return True
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "a") as f:
+            f.write(f'\n[auth]\nredirect_uri = "{cfg["redirect_uri"]}"\n'
+                    f'cookie_secret = "{cfg["cookie_secret"]}"\n[auth.google]\n'
+                    f'client_id = "{cfg["client_id"]}"\nclient_secret = "{cfg["client_secret"]}"\n'
+                    f'server_metadata_url = "{GOOGLE_METADATA}"\n')
         return True
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "a") as f:
-        f.write(f'\n[auth]\nredirect_uri = "{cfg["redirect_uri"]}"\n'
-                f'cookie_secret = "{cfg["cookie_secret"]}"\n[auth.google]\n'
-                f'client_id = "{cfg["client_id"]}"\nclient_secret = "{cfg["client_secret"]}"\n'
-                f'server_metadata_url = "{GOOGLE_METADATA}"\n')
-    return True
+    except Exception:
+        return False
 
 
 def _google_user(st):
@@ -131,55 +176,77 @@ def _has_auth_secrets(st):
         return False
 
 
+def _button(st, label):
+    try:
+        return st.button(label, width="stretch")
+    except TypeError:  # older Streamlit without width=
+        return st.button(label, use_container_width=True)
+
+
 def render_auth(st, get):
     """Login UI: Gmail (Google OIDC), Email OTP, or Guest. No fake logins."""
-    google_ready = ensure_google_secrets(google_config(get)) or _has_auth_secrets(st)
+    try:
+        google_ready = ensure_google_secrets(google_config(get)) or _has_auth_secrets(st)
+    except Exception:
+        google_ready = False
     guser = _google_user(st)
+    state = st.session_state
     if guser is not None:
-        st.session_state.user = getattr(guser, "email", None) or getattr(guser, "name", "Gmail user")
+        state.user = getattr(guser, "email", None) or getattr(guser, "name", "Gmail user")
     st.subheader("Account")
-    if st.session_state.get("user"):
-        st.success(f"Signed in as {st.session_state.user}")
-        if st.button("Log out", width="stretch"):
-            st.session_state.user = None
-            st.session_state.pop("otp_record", None)
+    if state.get("user"):
+        st.success(f"Signed in as {state.user}")
+        if _button(st, "Log out"):
+            state.user = None
+            state.pop("otp_record", None)
             if guser is not None:
-                st.logout()
+                try:
+                    st.logout()
+                except Exception:
+                    pass
             st.rerun()
         return
-    if st.button("Login with Gmail", width="stretch"):
+    if _button(st, "Login with Gmail"):
         if google_ready:
-            st.login("google")
+            try:
+                st.login("google")
+            except Exception:
+                st.error("Gmail login failed to start. Check GOOGLE_CLIENT_ID, "
+                         "GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECRET and the "
+                         "redirect URI in Google Cloud (see AUTH_SETUP.md).")
         else:
             st.error("Gmail login is not configured yet: set GOOGLE_CLIENT_ID, "
                      "GOOGLE_CLIENT_SECRET and AUTH_COOKIE_SECRET (see AUTH_SETUP.md).")
     st.caption("Sign in with a one-time code sent to your email")
     email = st.text_input("Email", key="auth_email", placeholder="you@example.com")
-    if st.button("Send OTP", width="stretch"):
+    if _button(st, "Send OTP"):
         if not valid_email(email):
             st.error("Enter a valid email address.")
         else:
             code, record = new_otp(email)
             try:
-                send_otp(email.strip(), code, smtp_config(get))
+                send_otp(_clean(email), code, smtp_config(get))
             except Exception as exc:
                 st.error(f"Could not send OTP: {exc}")
             else:
-                st.session_state.otp_record = record
-                st.success(f"OTP sent to {email.strip()}. It expires in 10 minutes.")
-    if st.session_state.get("otp_record"):
+                state.otp_record = record
+                st.success(f"OTP sent to {_clean(email)}. It expires in 10 minutes.")
+    record = state.get("otp_record")
+    if record is not None and not isinstance(record, dict):
+        state.pop("otp_record", None)
+        record = None
+    if record:
         code = st.text_input("Enter OTP", key="auth_otp", max_chars=6)
-        if st.button("Verify OTP and log in", width="stretch"):
-            record = st.session_state.otp_record
+        if _button(st, "Verify OTP and log in"):
             if verify_otp(record, email, code):
-                st.session_state.user = record["email"]
-                st.session_state.pop("otp_record", None)
+                state.user = record.get("email")
+                state.pop("otp_record", None)
                 st.rerun()
-            elif record["attempts"] >= MAX_ATTEMPTS:
-                st.session_state.pop("otp_record", None)
+            elif int(record.get("attempts", 0) or 0) >= MAX_ATTEMPTS:
+                state.pop("otp_record", None)
                 st.error("Too many wrong attempts. Request a new OTP.")
             else:
                 st.error("Wrong or expired OTP. Check the code and try again.")
-    if st.button("Continue as Guest", width="stretch"):
-        st.session_state.user = "Guest"
+    if _button(st, "Continue as Guest"):
+        state.user = "Guest"
         st.rerun()
