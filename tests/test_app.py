@@ -101,3 +101,53 @@ def test_parse_job_coerces_string_preferred_skills_and_experience():
     job = parse_job_description("Backend role", client=FakeGroq(payload))
     assert job.preferred_skills == ["Docker", "AWS"]
     assert job.minimum_experience == 2
+
+import pytest
+
+import job_parser
+from job_parser import _trim
+
+
+class FlakyGroq(FakeGroq):
+    """FakeGroq that records calls and raises 413 a set number of times."""
+
+    def __init__(self, payload, failures):
+        super().__init__(payload)
+        self.calls, self.failures = [], failures
+        create = self.chat.completions.create
+
+        def recording(**kwargs):
+            self.calls.append(kwargs)
+            if self.failures:
+                self.failures -= 1
+                raise RuntimeError("413 Request Entity Too Large")
+            return create(**kwargs)
+
+        self.chat.completions.create = recording
+
+
+def test_trim_keeps_head_and_tail():
+    trimmed = _trim("A" * 5000 + " " + "B" * 5000)
+    assert len(trimmed) == 6000
+    assert trimmed.startswith("A") and trimmed.endswith("B")
+    assert "[truncated]" in trimmed
+    assert _trim(" a\n  b ") == "a b"
+
+
+def test_parse_caps_request_and_retries_half_on_413():
+    client = FlakyGroq({"role": "Dev", "required_skills": ["Python"]}, failures=1)
+    assert parse_job_description("x" * 20000, client=client).role == "Dev"
+    first, second = client.calls
+    assert len(first["messages"][1]["content"]) == 6000
+    assert len(second["messages"][1]["content"]) == 3000
+    assert first["max_tokens"] == second["max_tokens"] == 1024
+    assert len(first["messages"][0]["content"]) < 300  # compact prompt
+    source = Path(job_parser.__file__).read_text()
+    assert 'os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")' in source
+
+
+def test_parse_413_twice_gives_clear_error():
+    client = FlakyGroq({}, failures=2)
+    with pytest.raises(ValueError, match=r"too large for Groq \(413\).*shorter"):
+        parse_resume("x" * 20000, client=client)
+    assert len(client.calls) == 2
