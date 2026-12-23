@@ -29,7 +29,7 @@ def clean_data(state):
     state["job_text"] = ""
     state["job_url"] = ""
     state["resume_text"] = ""
-    state["resume_file"] = None
+    state["resume_upload_id"] = state.get("resume_upload_id", 0) + 1
     state["job"] = None
     state["candidate"] = None
     state["result"] = None
@@ -215,7 +215,7 @@ with match_tab:
         st.markdown("#### 2. Resume")
         resume_file = st.file_uploader(
             "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"],
-            key="resume_file",
+            key=f"resume_file_{st.session_state.get('resume_upload_id', 0)}",
         )
         resume_text = st.text_area(
             "Or paste the resume text",
