@@ -1,0 +1,17 @@
+Priya Sharma
+Backend Developer
+priya.sharma@example.com | Bengaluru, India
+
+Summary
+Python developer with 2 years of experience building REST APIs with FastAPI and PostgreSQL.
+
+Skills
+Python, FastAPI, PostgreSQL, Docker, Git, pytest
+
+Experience
+Backend Developer, Example Labs (2024-2026)
+- Built order-tracking APIs used by internal support teams.
+- Added pytest coverage for payment and refund flows.
+
+Education
+B.Tech, Computer Science (2020-2024)
