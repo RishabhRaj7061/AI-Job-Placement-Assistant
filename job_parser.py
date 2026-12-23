@@ -29,8 +29,8 @@ def _trim(text: str, limit: int = MAX_CHARS) -> str:
 def _parse(text: str, schema, label: str, client=None):
     if not text.strip():
         raise ValueError(f"The {label} text is empty.")
-    prompt = (f"Extract {label} as JSON only, keys: {', '.join(schema.model_fields)}. "
-              "Unknown: null, lists: []. Never invent values.")
+    fields = ", ".join(f"{k}:{v.annotation}" for k, v in schema.model_fields.items())
+    prompt = f"Extract {label} as JSON only, keys/types: {fields}. Unknown: null, lists: []. Never invent."
     for model in dict.fromkeys((MODEL, FALLBACK)):
         for limit in (MAX_CHARS, MAX_CHARS // 2):  # on 413, retry once at half size
             try:
