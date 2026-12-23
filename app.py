@@ -47,8 +47,8 @@ def match_preview(uploaded):
     note = (f"{hit} of {len(wanted)} job skills found — calculate below for the official score." if wanted and cand
             else f"{uploaded.name} is in. Hit Parse and watch your skills light up." if uploaded
             else "Upload a resume, hit Parse, and your skills light up against the job.")
-    st.components.v1.html('<script type="module" src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs"></script>'
-        '<dotlottie-player src="https://lottie.host/7a30479a-1163-11ee-9c3e-57d261ae916e/rt6IMg7FS7.lottie" background="transparent" speed="1" style="width:100%;height:190px" loop autoplay></dotlottie-player>', height=200)
+    st.components.v1.html('<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>'
+        '<lottie-player src="https://assets-v2.lottiefiles.com/a/7a30479a-1163-11ee-9c3e-57d261ae916e/rt6IMg7FS7.json" background="transparent" speed="1" style="width:100%;height:190px" loop autoplay></lottie-player>', height=200)
     st.markdown(f'<div class="preview"><div class="ring" style="--p:{pct}"><b>{pct}%</b></div>'
                 f'<div><b>{title}</b><p>{html.escape(note)}</p><div class="chips">{chips}</div></div></div>',
                 unsafe_allow_html=True)
