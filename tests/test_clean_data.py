@@ -16,13 +16,13 @@ def load_clean_data():
 def test_clean_data_clears_inputs_results_and_match():
     state = {
         'job_text': 'JD', 'job_url': 'https://example.com/job',
-        'resume_text': 'Resume', 'resume_upload_id': 0,
+        'resume_upload_id': 0,
         'job': {'title': 'Dev'}, 'candidate': {'name': 'Jane'},
         'result': {'score': 80}, 'dark_mode': True, 'history': [{'score': 80}],
     }
     load_clean_data()(state)
     assert state == {
-        'job_text': '', 'job_url': '', 'resume_text': '', 'resume_upload_id': 1,
+        'job_text': '', 'job_url': '', 'resume_upload_id': 1,
         'job': None, 'candidate': None, 'result': None,
         'dark_mode': True, 'history': [{'score': 80}],
     }
