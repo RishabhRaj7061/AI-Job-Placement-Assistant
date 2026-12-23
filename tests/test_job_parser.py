@@ -20,5 +20,5 @@ def test_groq_json_400_falls_back_to_second_model():
         return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
     client = SimpleNamespace(chat=SimpleNamespace(
         completions=SimpleNamespace(create=create)))
-    assert job_parser.parse_job("Python dev job", client=client) == {"role": "Dev"}
-    assert models == [job_parser.MODEL, job_parser.FALLBACK_MODEL]
+    assert job_parser.parse_job("Python dev job", client=client).role == "Dev"
+    assert models == [job_parser.MODEL, job_parser.FALLBACK]
