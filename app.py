@@ -39,14 +39,14 @@ def auth_bar():
         if cols[2].button('Sign out'):
             st.session_state.pop('user', None); st.rerun()
     else:
-        with cols[1]:
-            with st.popover('Sign in'):
-                name = st.text_input('Name or email', key='login_name')
-                if st.button('Login') and name.strip():
-                    st.session_state['user'] = name.strip(); st.rerun()
-        if cols[2].button('Continue as guest'):
-            st.session_state['user'] = 'Guest'; st.rerun()
-
+        c=st.columns([1,2,1])[1]
+        with c:
+            st.subheader('Sign in')
+            email=st.text_input('Email',placeholder='you@example.com')
+            if st.button('Login with Email',type='primary',width='stretch') and email.strip(): st.session_state['user']=email.strip(); st.rerun()
+            st.markdown('<p style="text-align:center">-- OR --</p>',unsafe_allow_html=True)
+            for n in ['Google','Microsoft','Continue as Guest']:
+                if st.button(n,width='stretch'): st.session_state['user']='Guest' if 'Guest' in n else n; st.rerun()
 def relevant_jobs():
         import urllib.parse
         skills = (st.session_state.get('candidate') or {}).get('skills') or []
@@ -91,9 +91,8 @@ DARK = st.session_state.dark_mode
 BG, CARD, TEXT, MUTED, LINE, LINK = (
     ("#050505", "#121212", "#ffffff", "#bdbdbd", "#2b2b2b", "#63f2b6")
     if DARK else
-    ("#ffffff", "#ffffff", "#0a0a0a", "#555555", "#e6e6e0", "#007a4d")
-)
-MINT = "#63f2b6"
+    ("#ffffff", "#ffffff", "#0a0a0a", "#555555", "#e6e6e0", "#0a7d6b")
+)MINT = "#4fe3c1"
 PASTELS = ["#c8f7dc", "#ffe3c2", "#e3dcff", "#cfeaff", "#ffd9e8"]
 
 st.markdown(f"""<style>

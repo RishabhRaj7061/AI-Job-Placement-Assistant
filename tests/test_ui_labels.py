@@ -29,7 +29,7 @@ def test_ui_labels():
     assert "Your details" not in source
     assert "assets/user-searching.svg" in source
     assert 'user-searching-tojCzHtuR7' in source
-    assert 'Continue as guest' in source
+    assert 'Continue as Guest' in source
     assert 'Sign in' in source
     assert 'Relevant jobs for your skills' in source
 
@@ -38,7 +38,7 @@ def test_restyle():
     source = _read("app.py")
     config = _read(".streamlit/config.toml")
     # Black/white/mint palette, pill buttons, pastel cards, animation.
-    assert "#63f2b6" in source and "#63f2b6" in config
+    assert "#4fe3c1" in source and "#63f2b6" in config
     assert "border-radius:999px" in source
     assert "PASTELS" in source
     assert "@keyframes fadeUp" in source
