@@ -1,6 +1,8 @@
 """Email OTP and Gmail (Google OIDC) login for the Streamlit app.
 
 Configuration comes from environment variables (see AUTH_SETUP.md):
+  BREVO_API_KEY                       preferred OTP sender (HTTPS API;
+                                      Render free blocks outbound SMTP)
   SMTP_USER, SMTP_PASSWORD            sender mailbox (Gmail app password)
   SMTP_HOST, SMTP_PORT, SMTP_FROM     optional, default smtp.gmail.com:465
   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECRET
@@ -8,18 +10,20 @@ Configuration comes from environment variables (see AUTH_SETUP.md):
 """
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
 import smtplib
 import time
+import urllib.request
 from email.message import EmailMessage
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 OTP_TTL = 600  # seconds
 MAX_ATTEMPTS = 5
 GOOGLE_METADATA = "https://accounts.google.com/.well-known/openid-configuration"
-DEFAULT_REDIRECT = "https://ai-job-placement-frontend.onrender.com/oauth2callback"
+DEFAULT_REDIRECT = "https://ai-job-placement-frontend-1wvp.onrender.com/oauth2callback"
 
 
 def valid_email(email):
@@ -53,16 +57,32 @@ def verify_otp(record, email, code, now=None):
 def smtp_config(get):
     return {"host": get("SMTP_HOST") or "smtp.gmail.com", "port": int(get("SMTP_PORT") or 465),
             "user": get("SMTP_USER"), "password": get("SMTP_PASSWORD"),
-            "from": get("SMTP_FROM") or get("SMTP_USER")}
+            "from": get("SMTP_FROM") or get("SMTP_USER"), "brevo": get("BREVO_API_KEY")}
 
 
-def send_otp(email, code, cfg, smtp_factory=None):
+def _otp_text(code):
+    return (f"Your AI Job Placement Assistant login code is {code}. "
+            f"It expires in {OTP_TTL // 60} minutes.")
+
+
+def send_otp(email, code, cfg, smtp_factory=None, http_opener=None):
+    if cfg.get("brevo"):
+        payload = {"sender": {"name": "AI Job Placement Assistant", "email": cfg["from"]},
+                   "to": [{"email": email}], "subject": "Your login code",
+                   "textContent": _otp_text(code)}
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode(),
+            headers={"api-key": cfg["brevo"], "Content-Type": "application/json"}, method="POST")
+        opener = http_opener or urllib.request.urlopen
+        with opener(req, timeout=20):
+            pass
+        return
     if not cfg.get("user") or not cfg.get("password"):
-        raise ValueError("set SMTP_USER and SMTP_PASSWORD (a Gmail app password)")
+        raise ValueError("set BREVO_API_KEY, or SMTP_USER and SMTP_PASSWORD "
+                         "(a Gmail app password)")
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = "Your login code", cfg["from"], email
-    msg.set_content(f"Your AI Job Placement Assistant login code is {code}. "
-                    f"It expires in {OTP_TTL // 60} minutes.")
+    msg.set_content(_otp_text(code))
     factory = smtp_factory or (smtplib.SMTP_SSL if cfg["port"] == 465 else smtplib.SMTP)
     with factory(cfg["host"], cfg["port"], timeout=20) as server:
         if cfg["port"] != 465:
