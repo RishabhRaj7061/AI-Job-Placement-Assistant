@@ -27,7 +27,7 @@ FastAPI backend (main.py)
 
 ## Features
 
-- Parse a job description into role, company, location, salary, required/preferred skills and experience.
+- Parse a job description (pasted text or a public Google Docs/Drive link shared as 'Anyone with the link'; private links show a clear error) into role, company, location, salary, required/preferred skills and experience.
 - Parse a resume from PDF, DOCX, TXT upload, or pasted text.
 - Edit parsed skills before scoring, so a human can correct the LLM.
 - Explainable score: **90% required skills + 10% preferred skills** (100% required when no preferred skills are listed), with simple aliases such as JS = JavaScript.
