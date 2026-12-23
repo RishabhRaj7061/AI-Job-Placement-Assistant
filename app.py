@@ -24,6 +24,17 @@ def set_dark_mode(value):
     st.session_state.dark_mode = value
 
 
+def clean_data(state):
+    # Clear inputs, parsed results and match; keep theme/history.
+    state["job_text"] = ""
+    state["job_url"] = ""
+    state["resume_text"] = ""
+    state["resume_file"] = None
+    state["job"] = None
+    state["candidate"] = None
+    state["result"] = None
+
+
 dark = bool(st.session_state.dark_mode)
 theme = {
     "bg": "#0d1117" if dark else "#f4f2ee",
@@ -158,6 +169,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+st.button("Clean data", key="clean_data", on_click=clean_data, args=(st.session_state,))
+
 match_tab, history_tab, help_tab = st.tabs(["Match", "History", "How it works"])
 
 with match_tab:
@@ -202,6 +215,7 @@ with match_tab:
         st.markdown("#### 2. Resume")
         resume_file = st.file_uploader(
             "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"]
+            key="resume_file",
         )
         resume_text = st.text_area(
             "Or paste the resume text",
