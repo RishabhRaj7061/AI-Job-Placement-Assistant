@@ -15,8 +15,7 @@ def _coerce_skill_list(value: Any) -> Any:
         for item in value:
             if item is None:
                 continue
-            skills.extend(_coerce_skill_list(item) if isinstance(item, str)
-                          else [str(item)])
+            skills.extend(_coerce_skill_list(item) if isinstance(item, str) else [str(item)])
         return skills
     return value
 
@@ -108,12 +107,13 @@ class MatchRequest(BaseModel):
 
 class MatchResult(BaseModel):
     candidate_name: str = "Unknown candidate"
-    job_role: str = "Unknown role"
+    role: str = "Unknown role"
     company_name: str | None = None
     score: float = 0.0
+    fit: str = ""
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
-    preferred_matched_skills: list[str] = Field(default_factory=list)
+    matched_preferred_skills: list[str] = Field(default_factory=list)
     summary: str = ""
 
     @model_validator(mode="before")
@@ -121,8 +121,10 @@ class MatchResult(BaseModel):
     def _aliases(cls, value: Any) -> Any:
         if isinstance(value, dict):
             value = dict(value)
-            value.setdefault("job_role", value.pop("role", None))
+            value.setdefault("role", value.pop("job_role", None))
             value.setdefault("candidate_name", value.pop("name", None))
+            value.setdefault("matched_preferred_skills",
+                             value.pop("preferred_matched_skills", []))
         return value
 
     @field_validator("candidate_name", mode="before")
@@ -130,14 +132,14 @@ class MatchResult(BaseModel):
     def _candidate_name(cls, value: Any) -> str:
         return _coerce_text(value, "Unknown candidate")
 
-    @field_validator("job_role", mode="before")
+    @field_validator("role", mode="before")
     @classmethod
     def _job_role(cls, value: Any) -> str:
         return _coerce_text(value, "Unknown role")
 
     @property
-    def role(self) -> str:
-        return self.job_role
+    def job_role(self) -> str:
+        return self.role
 
     @property
     def name(self) -> str:
