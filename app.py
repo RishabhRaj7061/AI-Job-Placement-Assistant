@@ -296,19 +296,19 @@ with match_tab:
     st.subheader("3. Match score")
     relevant_jobs()
     if st.button("Calculate match score", type="primary", width="stretch"):
-    if not job or not candidate:
-        st.warning("Parse a job and a resume first.")
-    else:
-        with st.spinner("Calculating the match..."):
-            try:
-                r = requests.post(f"{API}/match", timeout=60,
-                                    json={"job": job, "candidate": candidate})
-                if r.ok:
-                    st.session_state.result = r.json()
-                    get_matches.clear()  # slider + history show the new role
-                else:
-                    st.error(r.json().get("detail", r.text))
-            except requests.RequestException:
+        if not job or not candidate:
+            st.warning("Parse a job and a resume first.")
+        else:
+            with st.spinner("Calculating the match..."):
+                try:
+                    r = requests.post(f"{API}/match", timeout=60,
+                                        json={"job": job, "candidate": candidate})
+                    if r.ok:
+                        st.session_state.result = r.json()
+                        get_matches.clear()  # slider + history show the new role
+                    else:
+                        st.error(r.json().get("detail", r.text))
+                except requests.RequestException:
                     st.error("Could not reach the backend.")
 
     result = st.session_state.get("result")
