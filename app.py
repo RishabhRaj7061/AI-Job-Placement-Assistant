@@ -34,18 +34,18 @@ def clean_data(state):
 
 def auth_bar():
     with st.columns([1,2,1])[1]: render_auth(st,os.getenv)
-    def relevant_jobs():
-        import urllib.parse
-        skills = (st.session_state.get('candidate') or {}).get('skills') or []
-        if not skills:
-            return
-            st.subheader('Relevant jobs for your skills')
-            st.caption('Based on: ' + ', '.join(map(str, skills[:6])))
-            q = urllib.parse.quote_plus(' '.join(map(str, skills[:4])) + ' jobs')
-            cols = st.columns(3)
-            cols[0].link_button('LinkedIn jobs', f'https://www.linkedin.com/jobs/search/?keywords={q}', use_container_width=True)
-            cols[1].link_button('Indeed jobs', f'https://in.indeed.com/jobs?q={q}', use_container_width=True)
-            cols[2].link_button('Google jobs', f'https://www.google.com/search?q={q}', use_container_width=True)
+def relevant_jobs():
+    import urllib.parse
+    skills = (st.session_state.get('candidate') or {}).get('skills') or []
+    if not skills:
+        return
+        st.subheader('Relevant jobs for your skills')
+        st.caption('Based on: ' + ', '.join(map(str, skills[:6])))
+        q = urllib.parse.quote_plus(' '.join(map(str, skills[:4])) + ' jobs')
+        cols = st.columns(3)
+        cols[0].link_button('LinkedIn jobs', f'https://www.linkedin.com/jobs/search/?keywords={q}', use_container_width=True)
+        cols[1].link_button('Indeed jobs', f'https://in.indeed.com/jobs?q={q}', use_container_width=True)
+        cols[2].link_button('Google jobs', f'https://www.google.com/search?q={q}', use_container_width=True)
 
 def match_preview(uploaded):
     """Animated skill preview shown where resume details used to be."""
