@@ -1,11 +1,10 @@
-# Base theme = dark mode (the default), GitHub-style colours
-# (#0d1117 background, #161b22 cards, #e6edf3 text, #58a6ff links).
-# The in-app Light/Dark buttons in app.py override these colours,
-# so keep the values in sync with app.py.
+# Base theme = dark mode (the default): black background, white text,
+# mint accent (#63f2b6). The in-app Light/Dark buttons in app.py override
+# these colors, so keep the values in sync with app.py.
 [theme]
 base = "dark"
-primaryColor = "#58a6ff"
-backgroundColor = "#0d1117"
-secondaryBackgroundColor = "#161b22"
-textColor = "#e6edf3"
+primaryColor = "#63f2b6"
+backgroundColor = "#050505"
+secondaryBackgroundColor = "#121212"
+textColor = "#ffffff"
 font = "sans serif"
