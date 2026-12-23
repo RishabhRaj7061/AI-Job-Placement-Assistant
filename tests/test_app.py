@@ -151,3 +151,19 @@ def test_parse_413_twice_gives_clear_error():
     with pytest.raises(ValueError, match=r"too large for Groq \(413\).*shorter"):
         parse_resume("x" * 20000, client=client)
     assert len(client.calls) == 2
+
+
+def test_parse_falls_back_when_model_unavailable(monkeypatch):
+    monkeypatch.setattr(job_parser, "MODEL", "llama-3.1-8b-instant")
+    client, calls = FakeGroq({"role": "Dev"}), []
+    create = client.chat.completions.create
+
+    def missing(**kwargs):
+        calls.append(kwargs["model"])
+        if kwargs["model"] == job_parser.MODEL:
+            raise RuntimeError("404 model_not_found")
+        return create(**kwargs)
+
+    client.chat.completions.create = missing
+    assert parse_job_description("Python Dev", client=client).role == "Dev"
+    assert calls == ["llama-3.1-8b-instant", "openai/gpt-oss-20b"]
