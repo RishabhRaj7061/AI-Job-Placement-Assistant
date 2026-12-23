@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from job_schema import CandidateSchema, JobSchema
 
 MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+FALLBACK = "openai/gpt-oss-20b"  # if MODEL is unavailable on the Groq account
 MAX_CHARS, MAX_TOKENS = 6000, 1024  # small/fast; avoids Groq 413s
 
 def _client():
@@ -30,21 +31,26 @@ def _parse(text: str, schema, label: str, client=None):
         raise ValueError(f"The {label} text is empty.")
     prompt = (f"Extract {label} as JSON only, keys: {', '.join(schema.model_fields)}. "
               "Unknown: null, lists: []. Never invent values.")
-    for limit in (MAX_CHARS, MAX_CHARS // 2):  # on 413, retry once at half size
-        try:
-            reply = (client or _client()).chat.completions.create(
-                model=MODEL, temperature=0, max_tokens=MAX_TOKENS,
-                response_format={"type": "json_object"},
-                messages=[{"role": "system", "content": prompt},
-                          {"role": "user", "content": _trim(text, limit)}])
-            break
-        except Exception as exc:
-            if getattr(exc, "status_code", None) != 413 and "413" not in str(exc):
+    for model in dict.fromkeys((MODEL, FALLBACK)):
+        for limit in (MAX_CHARS, MAX_CHARS // 2):  # on 413, retry once at half size
+            try:
+                reply = (client or _client()).chat.completions.create(
+                    model=model, temperature=0, max_tokens=MAX_TOKENS,
+                    response_format={"type": "json_object"},
+                    messages=[{"role": "system", "content": prompt},
+                              {"role": "user", "content": _trim(text, limit)}])
+            except Exception as exc:
+                code, msg = getattr(exc, "status_code", None), str(exc)
+                if code == 413 or "413" in msg:
+                    if limit == MAX_CHARS // 2:
+                        raise ValueError("Document is too large for Groq (413) even after "
+                                         "shortening it. Please use a shorter text or file.") from exc
+                    continue
+                if code == 404 or "model_not_found" in msg:
+                    break  # try FALLBACK
                 raise
-            if limit == MAX_CHARS // 2:
-                raise ValueError("Document is too large for Groq (413) even after "
-                                 "shortening it. Please use a shorter text or file.") from exc
-    return schema.model_validate(json.loads(reply.choices[0].message.content))
+            return schema.model_validate(json.loads(reply.choices[0].message.content))
+    raise ValueError(f"Groq model {MODEL!r} is unavailable. Check GROQ_MODEL.")
 
 def parse_job_description(text: str, client=None) -> JobSchema:
     return _parse(text, JobSchema, "job description", client)
