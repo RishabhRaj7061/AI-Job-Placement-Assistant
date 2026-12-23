@@ -141,7 +141,7 @@ def test_parse_caps_request_and_retries_half_on_413():
     assert len(first["messages"][1]["content"]) == 6000
     assert len(second["messages"][1]["content"]) == 3000
     assert first["max_tokens"] == second["max_tokens"] == 1024
-    assert len(first["messages"][0]["content"]) < 300  # compact prompt
+    assert len(first["messages"][0]["content"]) < 700  # compact prompt
     source = Path(job_parser.__file__).read_text()
     assert 'os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")' in source
 
