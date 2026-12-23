@@ -10,6 +10,7 @@ import os
 
 import requests
 import streamlit as st
+from auth import render_auth
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="AI Job Placement Assistant", layout="wide", initial_sidebar_state="collapsed")
@@ -32,22 +33,8 @@ def clean_data(state):
 
 
 def auth_bar():
-    user = st.session_state.get('user')
-    cols = st.columns([3, 1, 1])
-    if user:
-        cols[0].caption(f'👋 {user}')
-        if cols[2].button('Sign out'):
-            st.session_state.pop('user', None); st.rerun()
-    else:
-        c=st.columns([1,2,1])[1]
-        with c:
-            st.subheader('Sign in')
-            email=st.text_input('Email',placeholder='you@example.com')
-            if st.button('Login with Email',type='primary',width='stretch') and email.strip(): st.session_state['user']=email.strip(); st.rerun()
-            st.markdown('<p style="text-align:center">-- OR --</p>',unsafe_allow_html=True)
-            for n in ['Google','Microsoft','Continue as Guest']:
-                if st.button(n,width='stretch'): st.session_state['user']='Guest' if 'Guest' in n else n; st.rerun()
-def relevant_jobs():
+    with st.columns([1,2,1])[1]: render_auth(st,os.getenv)
+    def relevant_jobs():
         import urllib.parse
         skills = (st.session_state.get('candidate') or {}).get('skills') or []
         if not skills:
