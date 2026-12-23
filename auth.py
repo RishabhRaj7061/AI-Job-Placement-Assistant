@@ -1,6 +1,6 @@
 """Email OTP and Gmail (Google OIDC) login for the Streamlit app.
 
-Configuration comes from environment variables or Streamlit secrets:
+Configuration comes from environment variables (see AUTH_SETUP.md):
   SMTP_USER, SMTP_PASSWORD            sender mailbox (Gmail app password)
   SMTP_HOST, SMTP_PORT, SMTP_FROM     optional, default smtp.gmail.com:465
   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECRET
@@ -104,31 +104,38 @@ def _google_user(st):
         return None
 
 
+def _has_auth_secrets(st):
+    try:
+        return "auth" in st.secrets
+    except Exception:
+        return False
+
+
 def render_auth(st, get):
     """Login UI: Gmail (Google OIDC), Email OTP, or Guest. No fake logins."""
-    google_ready = ensure_google_secrets(google_config(get))
+    google_ready = ensure_google_secrets(google_config(get)) or _has_auth_secrets(st)
     guser = _google_user(st)
     if guser is not None:
         st.session_state.user = getattr(guser, "email", None) or getattr(guser, "name", "Gmail user")
     st.subheader("Account")
     if st.session_state.get("user"):
         st.success(f"Signed in as {st.session_state.user}")
-        if st.button("Log out", use_container_width=True):
+        if st.button("Log out", width="stretch"):
             st.session_state.user = None
             st.session_state.pop("otp_record", None)
             if guser is not None:
                 st.logout()
             st.rerun()
         return
-    if st.button("Login with Gmail", use_container_width=True):
+    if st.button("Login with Gmail", width="stretch"):
         if google_ready:
             st.login("google")
         else:
             st.error("Gmail login is not configured yet: set GOOGLE_CLIENT_ID, "
-                     "GOOGLE_CLIENT_SECRET and AUTH_COOKIE_SECRET.")
+                     "GOOGLE_CLIENT_SECRET and AUTH_COOKIE_SECRET (see AUTH_SETUP.md).")
     st.caption("or sign in with a one-time code sent to your email")
     email = st.text_input("Email", key="auth_email", placeholder="you@example.com")
-    if st.button("Send OTP", use_container_width=True):
+    if st.button("Send OTP", width="stretch"):
         if not valid_email(email):
             st.error("Enter a valid email address.")
         else:
@@ -142,7 +149,7 @@ def render_auth(st, get):
                 st.success(f"OTP sent to {email.strip()}. It expires in 10 minutes.")
     if st.session_state.get("otp_record"):
         code = st.text_input("Enter OTP", key="auth_otp", max_chars=6)
-        if st.button("Verify OTP and log in", use_container_width=True):
+        if st.button("Verify OTP and log in", width="stretch"):
             record = st.session_state.otp_record
             if verify_otp(record, email, code):
                 st.session_state.user = record["email"]
@@ -153,6 +160,6 @@ def render_auth(st, get):
                 st.error("Too many wrong attempts. Request a new OTP.")
             else:
                 st.error("Wrong or expired OTP. Check the code and try again.")
-    if st.button("Continue as Guest", use_container_width=True):
+    if st.button("Continue as Guest", width="stretch"):
         st.session_state.user = "Guest"
         st.rerun()
