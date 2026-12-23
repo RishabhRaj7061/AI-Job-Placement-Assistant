@@ -74,14 +74,14 @@ class JobSchema(BaseModel):
 
 
 class CandidateSchema(BaseModel):
-    name: str = "Unknown"
+    name: str = "Unknown candidate"
     email: str | None = None
     phone: str | None = None
     location: str | None = None
     summary: str | None = None
     skills: list[str] = Field(default_factory=list)
     experience_years: float | None = None
-    education: list[str] = Field(default_factory=list)
+    education: str | None = None
     links: list[str] = Field(default_factory=list)
     projects: list[str] = Field(default_factory=list)
     certifications: list[str] = Field(default_factory=list)
@@ -89,10 +89,17 @@ class CandidateSchema(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def _name(cls, value: Any) -> str:
-        return _coerce_text(value, "Unknown")
+        return _coerce_text(value, "Unknown candidate")
 
-    @field_validator("skills", "education", "links", "projects",
-                     "certifications", mode="before")
+    @field_validator("education", mode="before")
+    @classmethod
+    def _education(cls, value: Any) -> Any:
+        if isinstance(value, (list, tuple)):
+            return ", ".join(str(v) for v in value if v) or None
+        return value
+
+    @field_validator("skills", "links", "projects", "certifications",
+                     mode="before")
     @classmethod
     def _skills(cls, value: Any) -> Any:
         return _coerce_skill_list(value)
@@ -101,3 +108,14 @@ class CandidateSchema(BaseModel):
     @classmethod
     def _exp(cls, value: Any) -> Any:
         return _coerce_years(value)
+
+
+class MatchRequest(BaseModel):
+    job: JobSchema
+    candidate: CandidateSchema
+
+
+class MatchResult(BaseModel):
+    score: float
+    matched_skills: list[str] = Field(default_factory=list)
+    missing_skills: list[str] = Field(default_factory=list)
