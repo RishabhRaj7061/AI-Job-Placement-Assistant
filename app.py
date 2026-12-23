@@ -1,12 +1,11 @@
 """Streamlit frontend. Run: streamlit run app.py
 
-Simple, clean UI with Light/Dark buttons. It talks to the FastAPI
-backend (main.py); it never calls Groq or the database directly.
+Jobright-inspired look (original branding/copy): white/black/mint, pill
+buttons, pastel cards. Dark is the default; Light/Dark both work. Talks to
+the FastAPI backend only; never calls Groq or the database directly.
 """
-
 import html
 import json
-# 1. Setup: imports and backend address
 import os
 
 import requests
@@ -15,9 +14,7 @@ import streamlit as st
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="AI Job Placement Assistant", layout="wide")
 
-# ---------- theme (light / dark) ----------
-# Theme lives in session_state and is set by button callbacks, so clicking
-# Light/Dark always applies on the very next rerun.
+# Dark stays the default (Raj's choice); the buttons switch it live.
 st.session_state.setdefault("dark_mode", True)
 
 
@@ -26,288 +23,282 @@ def set_dark_mode(value):
 
 
 def clean_data(state):
-    # Clean data button: empty every input, parsed result and match.
-    # Theme and saved history stay, so the user can start a fresh match.
+    """Clean data: empty every input, parsed result and match."""
     for key in ("job_text", "job_url", "resume_text"):
         state[key] = ""
     for key in ("job", "candidate", "result"):
         state[key] = None
-    # A new uploader key gives a fresh, empty upload box (Streamlit rule).
     state["resume_upload_id"] = state.get("resume_upload_id", 0) + 1
 
 
-# 2. Theme colors + CSS. This only changes looks, not features.
-dark = bool(st.session_state.dark_mode)
-theme = {
-    "bg": "#0d1117" if dark else "#f4f2ee",
-    "card": "#161b22" if dark else "#ffffff",
-    "sidebar": "#161b22" if dark else "#ffffff",
-    "text": "#e6edf3" if dark else "#191919",
-    "muted": "#9fb0c3" if dark else "#444444",
-    "accent": "#1f6feb" if dark else "#0a66c2",
-    "border": "#30363d" if dark else "#d9d9d9",
-    "input_bg": "#0d1117" if dark else "#ffffff",
-    "chip_bg": "#1c2b3a" if dark else "#e8f3ff",
-    "chip_text": "#a5d6ff" if dark else "#0a4d8c",
-    "shadow": "rgba(0,0,0,.35)" if dark else "rgba(0,0,0,.08)",
-}
-
-st.markdown(
-    f"""
-    <style>
-    :root {{
-        --app-bg: {theme['bg']}; --app-card: {theme['card']};
-        --app-sidebar: {theme['sidebar']}; --app-text: {theme['text']};
-        --app-muted: {theme['muted']}; --app-accent: {theme['accent']};
-        --app-border: {theme['border']}; --app-input-bg: {theme['input_bg']};
-        --app-chip-bg: {theme['chip_bg']}; --app-chip-text: {theme['chip_text']};
-        --app-shadow: {theme['shadow']};
-    }}
-    .stApp {{ background: var(--app-bg); color: var(--app-text); }} [data-testid="stHeader"] {{ background: var(--app-bg); }} textarea::placeholder, input::placeholder {{ color: var(--app-muted) !important; opacity: 1; }}
-    [data-testid="stSidebar"] {{
-        background: var(--app-sidebar); color: var(--app-text);
-        border-right: 1px solid var(--app-border);
-    }}
-    .hero, .card {{
-        background: var(--app-card); color: var(--app-text);
-        border: 1px solid var(--app-border); border-radius: 12px;
-        padding: 20px 24px; margin-bottom: 16px;
-        box-shadow: 0 2px 8px var(--app-shadow);
-    }}
-    .hero h1 {{ margin: 0 0 6px; font-size: 28px; }}
-    .hero p, .card p {{ margin: 0; color: var(--app-muted); }}
-    .stMarkdown, label, [data-testid="stWidgetLabel"] p {{
-        color: var(--app-text) !important;
-    }}
-    [data-testid="stTextArea"] textarea,
-    [data-testid="stTextInput"] input {{
-        background: var(--app-input-bg) !important;
-        color: var(--app-text) !important;
-        border: 1px solid var(--app-border) !important;
-        border-radius: 8px !important;
-    }}
-    [data-testid="stFileUploaderDropzone"] {{
-        background: var(--app-input-bg); color: var(--app-text);
-        border: 1px dashed var(--app-border); border-radius: 8px;
-    }}
-    .stButton > button, .stDownloadButton > button {{
-        background: var(--app-accent); color: #ffffff;
-        border: none; border-radius: 999px; font-weight: 600;
-        padding: 8px 22px;
-    }}
-    .stButton > button:hover {{ filter: brightness(1.1); color: #ffffff; }}
-    [data-testid="stTabs"] [role="tab"] {{
-        color: var(--app-muted); font-weight: 600;
-    }}
-    [data-testid="stTabs"] [aria-selected="true"] {{ color: var(--app-accent); }}
-    [data-testid="stDataFrame"] {{
-        background: var(--app-card); color: var(--app-text);
-        border: 1px solid var(--app-border); border-radius: 8px;
-    }}
-    .chip {{
-        display: inline-block; background: var(--app-chip-bg);
-        color: var(--app-chip-text); border-radius: 999px;
-        padding: 3px 12px; margin: 3px 4px 3px 0; font-size: 13px;
-    }}
-    </style>
-    """,
-    unsafe_allow_html=True,
+DARK = st.session_state.dark_mode
+# One palette drives both themes: black/white base, mint accent, pastels.
+BG, CARD, TEXT, MUTED, LINE, LINK = (
+    ("#050505", "#121212", "#ffffff", "#bdbdbd", "#2b2b2b", "#63f2b6")
+    if DARK else
+    ("#ffffff", "#ffffff", "#0a0a0a", "#555555", "#e6e6e0", "#007a4d")
 )
+MINT = "#63f2b6"
+PASTELS = ["#c8f7dc", "#ffe3c2", "#e3dcff", "#cfeaff", "#ffd9e8"]
 
-# 3. State + small helpers (backend calls, skill chips)
-# Remember values between clicks. Streamlit reruns this file on every click,
-# so session_state is where the inputs and results live.
-DEFAULTS = {"job_text": "", "job_url": "", "resume_text": "", "job": None,
-            "candidate": None, "result": None, "history": [],
-            "dark_mode": False, "resume_upload_id": 0}
-for key, value in DEFAULTS.items():
-    st.session_state.setdefault(key, value)
+st.markdown(f"""<style>
+.stApp{{background:{BG};color:{TEXT};font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}}
+.block-container{{max-width:1180px;padding-top:2.2rem}}
+[data-testid=stSidebar]{{background:{CARD};border-right:1px solid {LINE}}}
+[data-testid=stSidebar] *{{color:{TEXT}}}
+a{{color:{LINK}!important}}
+/* pill buttons everywhere */
+.stButton>button,.stDownloadButton>button,[data-testid=stFileUploader] button{{
+ border-radius:999px!important;min-height:48px;padding:.55rem 1.4rem;font-weight:700;
+ transition:transform .18s ease,box-shadow .18s ease,background .18s ease}}
+.stButton>button:hover,.stDownloadButton>button:hover{{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,242,182,.35)}}
+button[kind=primary]{{background:{MINT}!important;color:#000!important;border:1px solid {MINT}!important}}
+button[kind=secondary]{{background:transparent!important;color:{TEXT}!important;border:1.5px solid {TEXT}!important}}
+/* pill tabs + rounded inputs/cards */
+[data-baseweb=tab-list]{{gap:.5rem;border-bottom:none}}
+[data-baseweb=tab]{{border:1.5px solid {LINE};border-radius:999px;padding:.45rem 1.1rem;color:{TEXT}}}
+[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:#000}}
+textarea,input{{background:{CARD}!important;color:{TEXT}!important;border-radius:16px!important}}
+textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px rgba(99,242,182,.35)!important}}
+[data-testid=stVerticalBlockBorderWrapper]{{background:{CARD};border:1px solid {LINE};border-radius:24px;padding:.4rem .9rem}}
+[data-testid=stAlert],[data-testid=stExpander]{{border-radius:16px}}
+/* hero: bold sans + serif-italic mint word */
+.hero{{animation:fadeUp .55s ease both;padding:.6rem 0 .2rem}}
+.eyebrow{{display:inline-block;border:1.5px solid {TEXT};border-radius:999px;padding:.3rem .9rem;font-size:.78rem;font-weight:800;letter-spacing:.12em}}
+.eyebrow i{{color:{LINK};font-style:normal}}
+.hero h1{{font-size:clamp(2.4rem,5.2vw,4.2rem);line-height:1.04;font-weight:850;letter-spacing:-.03em;margin:.9rem 0}}
+.hero h1 em{{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;color:{LINK}}}
+.hero p{{color:{MUTED};font-size:1.12rem;max-width:640px}}
+/* black latest-roles slider */
+.roles{{background:#000;color:#fff;border:1px solid #222;border-radius:28px;padding:1.2rem 1.3rem;margin:1.4rem 0;animation:fadeUp .55s .08s ease both}}
+.roles h3{{margin:0;font-size:1rem;letter-spacing:.14em}}
+.roles h3 span{{color:{MINT}}}
+.roles small{{color:#aaa}}
+.track{{display:flex;gap:.9rem;overflow-x:auto;padding:.9rem .1rem .4rem;scroll-snap-type:x mandatory;scrollbar-width:thin}}
+.role{{scroll-snap-align:start;flex:0 0 245px;color:#000;border-radius:20px;padding:1rem;animation:slideIn .5s ease both;transition:transform .18s ease}}
+.role:hover{{transform:translateY(-3px)}}
+.role b{{display:block;font-size:1.05rem;line-height:1.25;min-height:2.6em}}
+.role .score{{display:inline-block;background:#000;color:{MINT};border-radius:999px;padding:.18rem .7rem;font-weight:800;margin:.45rem 0}}
+.role span{{display:block;color:#444;font-size:.85rem}}
+/* pastel feature cards */
+.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}}
+.card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}}
+.card:hover{{transform:translateY(-3px)}}
+.card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}}
+@keyframes fadeUp{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
+@keyframes slideIn{{from{{opacity:0;transform:translateX(26px)}}to{{opacity:1;transform:none}}}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}}}
+</style>""", unsafe_allow_html=True)
 
 
-# Send data to backend; return its JSON, or raise a readable error.
-def api_post(path, **kwargs):
-    response = requests.post(f"{API}{path}", timeout=120, **kwargs)
-    if response.ok:
-        return response.json()
+@st.cache_data(ttl=30, show_spinner=False)
+def get_matches():
+    """Saved matches (newest first); [] when the backend is unreachable."""
     try:
-        detail = response.json().get("detail", response.text)
-    except ValueError:
-        detail = response.text
-    raise RuntimeError(detail)
+        r = requests.get(f"{API}/matches", timeout=10)
+        return r.json() if r.ok and isinstance(r.json(), list) else []
+    except requests.RequestException:
+        return []
 
 
-# Read data from backend (used for health check and history).
-def api_get(path):
-    response = requests.get(f"{API}{path}", timeout=30)
-    response.raise_for_status()
-    return response.json()
+def roles_slider():
+    """Honest slider: real roles already checked here, not job listings."""
+    seen, cards = set(), []
+    for m in get_matches():
+        role = str(m.get("role") or "").strip()
+        if not role or role.lower() in seen:
+            continue
+        seen.add(role.lower())
+        score = m.get("score")
+        score = f"{score:g}% match" if isinstance(score, (int, float)) else "Checked"
+        cards.append(
+            f'<div class="role" style="background:{PASTELS[len(cards) % len(PASTELS)]};' 
+            f'animation-delay:{len(cards) * 70}ms"><b>{html.escape(role)}</b>'
+            f'<span class="score">{score}</span>'
+            f'<span>{html.escape(str(m.get("fit") or ""))} · '
+            f'{html.escape(str(m.get("created_at") or "")[:10])}</span></div>')
+        if len(cards) == 8:
+            break
+    if not cards:
+        cards = ['<div class="role" style="background:#c8f7dc"><b>No roles checked yet</b>'
+                 '<span>Parse a job and resume below — it will appear here.</span></div>']
+    st.markdown(
+        '<section class="roles"><h3><span>●</span> LATEST CHECKED ROLES</h3>'
+        '<small>Real saved matches from this app — not live job listings. Scroll →</small>'
+        f'<div class="track">{"".join(cards)}</div></section>',
+        unsafe_allow_html=True)
 
 
-# Show a list of skills as small rounded labels.
-def chips(title, items):
-    if items:
-        st.markdown(f"**{title}**")
-        st.markdown(
-            "".join(f'<span class="chip">{html.escape(str(i))}</span>' for i in items),
-            unsafe_allow_html=True,
-        )
+# ---------- sidebar: theme + backend status ----------
+st.sidebar.markdown("**● AI Job Placement**")
+st.sidebar.subheader("Theme")
+light_col, dark_col = st.sidebar.columns(2)
+light_col.button("Light", on_click=set_dark_mode, args=(False,), width="stretch",
+                 type="secondary" if DARK else "primary")
+dark_col.button("Dark", on_click=set_dark_mode, args=(True,), width="stretch",
+                type="primary" if DARK else "secondary")
+st.sidebar.caption("Dark mode is on." if DARK else "Light mode is on.")
+st.sidebar.divider()
+st.sidebar.subheader("Backend")
+st.sidebar.markdown(API)
+try:
+    if requests.get(f"{API}/health", timeout=5).ok:
+        st.sidebar.success("Backend is online.")
+    else:
+        st.sidebar.error("Backend returned an error.")
+except requests.RequestException:
+    st.sidebar.error("Backend is offline. Start it with: uvicorn main:app --reload")
 
-
-# 4. Sidebar: theme switch + backend status (same UI as before)
-with st.sidebar:
-    st.markdown("### Theme")
-    light_col, dark_col = st.columns(2)
-    light_col.button("Light", on_click=set_dark_mode, args=(False,))
-    dark_col.button("Dark", on_click=set_dark_mode, args=(True,))
-    st.caption("Dark mode is on." if dark else "Light mode is on.")
-    st.divider()
-    st.markdown("### Backend")
-    st.caption(API)
-    try:
-        api_get("/health")
-        st.success("Backend is online.")
-    except Exception:
-        st.error("Backend is offline. Start it, then refresh.")
-
-# ---------- header ----------
+# ---------- hero + slider + feature cards ----------
+st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEMENT ASSISTANT</span>
+<h1>Match your resume to the <em>right role</em> — in minutes.</h1>
+<p>Paste a job description or a Google Docs link, add a resume, and get a match score.</p></div>""",
+            unsafe_allow_html=True)
+roles_slider()
 st.markdown(
-    '<div class="hero"><h1>AI Job Placement Assistant</h1>'
-    "<p>Paste a job description or a Google Docs link, add a resume, "
-    "and get a match score.</p></div>",
-    unsafe_allow_html=True,
-)
+    '<div class="cards">' + "".join(
+        f'<div class="card" style="background:{c};animation-delay:{i * 70}ms">'
+        f"<b>{t}</b><p>{d}</p></div>"
+        for i, (c, t, d) in enumerate([
+            (PASTELS[0], "1 · Parse the job", "Skills, role and requirements, structured."),
+            (PASTELS[2], "2 · Parse the resume", "PDF, DOCX, TXT or pasted text."),
+            (PASTELS[1], "3 · See your score", "Match %, matched and missing skills."),
+        ])) + "</div>", unsafe_allow_html=True)
 
+match_tab, history_tab, how_tab = st.tabs(["Match", "History", "How it works"])
 
-match_tab, history_tab, help_tab = st.tabs(["Match", "History", "How it works"])
-
-# Match tab holds steps 5-6 below.
 with match_tab:
-    # 5. Two columns: job on the left, resume on the right (same UI)
-    job_col, resume_col = st.columns(2)
+    job_col, resume_col = st.columns(2, gap="large")
+    with job_col:
+        with st.container(border=True):
+            st.subheader("1. Job description")
+            st.text_area("Paste the job description", key="job_text", height=180,
+                         placeholder="Python Developer at Acme. Skills: Python, SQL...")
+            st.text_input(
+                "Or paste a Google Docs / Drive link", key="job_url",
+                placeholder="https://docs.google.com/document/d/...",
+                help="Share the doc as 'Anyone with the link can view' first.")
+    with resume_col:
+        with st.container(border=True):
+            st.subheader("2. Resume")
+            uploaded = st.file_uploader(
+                "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"],
+                key=f"resume_upload_{st.session_state.get('resume_upload_id', 0)}")
+            st.text_area("Or paste the resume text", key="resume_text", height=120)
 
-    with job_col:
-        st.markdown("#### 1. Job description")
-        job_text = st.text_area(
-            "Paste the job description",
-            height=180,
-            placeholder="Python Developer at Acme. Skills: Python, SQL...",
-            key="job_text",
-        )
-        job_url = st.text_input(
-            "Or paste a Google Docs / Drive link",
-            placeholder="https://docs.google.com/document/d/...",
-            key="job_url",
-            help="The link must be shared as 'Anyone with the link' (Viewer).",
-        )
-    with resume_col:
-        st.markdown("#### 2. Resume")
-        resume_file = st.file_uploader(
-            "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"],
-            key=f"resume_file_{st.session_state.get('resume_upload_id', 0)}",
-        )
-        resume_text = st.text_area(
-            "Or paste the resume text",
-            height=120,
-            placeholder="Jane Doe. Skills: Python, SQL...",
-            key="resume_text",
-        )
-    if st.button("Parse", key="parse", type="primary"):
-        try:
-            with st.spinner("Reading the job and resume..."):
-                st.session_state.job = api_post(
-                    "/parse-job", json={"text": job_text, "url": job_url}
-                )
-                if resume_file is not None:
-                    st.session_state.candidate = api_post(
-                        "/parse-resume",
-                        files={"file": (resume_file.name, resume_file.getvalue())},
-                    )
-                else:
-                    st.session_state.candidate = api_post(
-                        "/parse-resume", data={"text": resume_text}
-                    )
-            st.session_state.result = None
-            st.success("Job and resume parsed.")
-        except Exception as error:
-            st.error(str(error))
-    st.button(
-        "Clean data", key="clean_data", on_click=clean_data, args=(st.session_state,)
-    )
-    job_col, resume_col = st.columns(2)
-    with job_col:
-        job = st.session_state.job
+    # One Parse button for both sides; Clean data sits below it.
+    if st.button("Parse", type="primary", width="stretch"):
+        st.session_state.job = st.session_state.candidate = st.session_state.result = None
+        if st.session_state.job_url.strip():
+            with st.spinner("Reading the Google Docs link..."):
+                try:
+                    r = requests.post(f"{API}/parse-job-url",
+                                      json={"url": st.session_state.job_url.strip()}, timeout=60)
+                    if r.ok:
+                        st.session_state.job = r.json()
+                    else:
+                        st.error(r.json().get("detail", r.text))
+                except requests.RequestException:
+                    st.error("Could not reach the backend.")
+        elif st.session_state.job_text.strip():
+            with st.spinner("Parsing the job description..."):
+                try:
+                    r = requests.post(f"{API}/parse-job",
+                                      json={"text": st.session_state.job_text}, timeout=60)
+                    if r.ok:
+                        st.session_state.job = r.json()
+                    else:
+                        st.error(r.json().get("detail", r.text))
+                except requests.RequestException:
+                    st.error("Could not reach the backend.")
+        else:
+            st.warning("Paste a job description or a Google Docs link first.")
+        if uploaded is not None:
+            with st.spinner("Parsing the resume file..."):
+                try:
+                    r = requests.post(f"{API}/parse-resume-file",
+                                      files={"file": (uploaded.name, uploaded.getvalue())},
+                                      timeout=60)
+                    if r.ok:
+                        st.session_state.candidate = r.json()
+                    else:
+                        st.error(r.json().get("detail", r.text))
+                except requests.RequestException:
+                    st.error("Could not reach the backend.")
+        elif st.session_state.resume_text.strip():
+            with st.spinner("Parsing the resume text..."):
+                try:
+                    r = requests.post(f"{API}/parse-resume",
+                                      json={"text": st.session_state.resume_text}, timeout=60)
+                    if r.ok:
+                        st.session_state.candidate = r.json()
+                    else:
+                        st.error(r.json().get("detail", r.text))
+                except requests.RequestException:
+                    st.error("Could not reach the backend.")
+        else:
+            st.warning("Upload a resume or paste the resume text first.")
+    st.button("Clean data", key="clean_data", on_click=clean_data,
+              args=(st.session_state,), width="stretch")
+
+    job, candidate = st.session_state.get("job"), st.session_state.get("candidate")
+    if job or candidate:
+        parsed_job_col, parsed_resume_col = st.columns(2, gap="large")
         if job:
-            st.markdown(
-                f"**{job.get('role') or 'Job'}**"
-                + (f" at {job['company_name']}" if job.get("company_name") else "")
-            )
-            if job.get("location"):
-                st.caption(job["location"])
-            chips("Required skills", job.get("required_skills", []))
-            chips("Preferred skills", job.get("preferred_skills", []))
-    with resume_col:
-        candidate = st.session_state.candidate
+            with parsed_job_col:
+                st.success(f"Job parsed: {job.get('role')} at {job.get('company')}")
+                st.json(job)
+                st.download_button("Download job JSON", json.dumps(job, indent=2),
+                                   "job.json", "application/json")
         if candidate:
-            st.markdown(f"**{candidate.get('name') or 'Candidate'}**")
-            if candidate.get("email"):
-                st.caption(candidate["email"])
-            chips("Skills", candidate.get("skills", []))
-    st.divider()
-    st.markdown("#### 3. Match score")
-    if st.button("Calculate match score"):
-        if not st.session_state.job or not st.session_state.candidate:
+            with parsed_resume_col:
+                st.success(f"Resume parsed: {candidate.get('name')}")
+                st.json(candidate)
+                st.download_button("Download resume JSON", json.dumps(candidate, indent=2),
+                                   "resume.json", "application/json")
+
+    st.subheader("3. Match score")
+    if st.button("Calculate match score", type="primary", width="stretch"):
+        if not job or not candidate:
             st.warning("Parse a job and a resume first.")
         else:
-            try:
-                with st.spinner("Scoring..."):
-                    st.session_state.result = api_post(
-                        "/match",
-                        json={
-                            "job": st.session_state.job,
-                            "candidate": st.session_state.candidate,
-                        },
-                    )
-            except Exception as error:
-                st.error(str(error))
-    result = st.session_state.result
+            with st.spinner("Calculating the match..."):
+                try:
+                    r = requests.post(f"{API}/match", timeout=60,
+                                      json={"job": job, "candidate": candidate})
+                    if r.ok:
+                        st.session_state.result = r.json()
+                        get_matches.clear()  # slider + history show the new role
+                    else:
+                        st.error(r.json().get("detail", r.text))
+                except requests.RequestException:
+                    st.error("Could not reach the backend.")
+
+    result = st.session_state.get("result")
     if result:
-        st.metric("Match score", f"{result['score']}%")
-        st.progress(min(max(result["score"], 0), 100) / 100)
-        chips("Matched skills", result.get("matched_skills", []))
-        chips("Missing skills", result.get("missing_skills", []))
-        if result.get("fit"):
-            st.write(result["fit"])
-        st.download_button(
-            "Download result (JSON)",
-            data=json.dumps(result, indent=2),
-            file_name="match-result.json",
-            mime="application/json",
-        )
+        score = result.get("score", 0)
+        st.metric("Match score", f"{score}%")
+        st.progress(min(max(score, 0), 100) / 100)
+        st.write(f"**Fit:** {result.get('fit')}")
+        st.write("**Matched skills:**", ", ".join(result.get("matched_skills", [])) or "None")
+        st.write("**Missing skills:**", ", ".join(result.get("missing_skills", [])) or "None")
+        st.download_button("Download match JSON", json.dumps(result, indent=2),
+                           "match.json", "application/json")
 
-# 6. History tab: past matches saved by backend
 with history_tab:
-    if st.button("Refresh history"):
-        try:
-            st.session_state.history = api_get("/matches")
-        except Exception as error:
-            st.error(str(error))
-    if st.session_state.history:
-        st.dataframe(st.session_state.history, use_container_width=True)
+    st.subheader("Past matches")
+    matches = get_matches()
+    if matches:
+        st.dataframe(matches, width="stretch", hide_index=True)
     else:
-        st.caption("No saved matches yet. Calculate a score, then refresh.")
+        st.info("No matches yet. Calculate a match score first.")
 
-# 7. How it works tab: simple steps for the user
-with help_tab:
-    st.markdown(
-        """
-                1. **Job** - paste the job description, or paste a Google Docs /
-           Drive link shared as *Anyone with the link* (Viewer).
-        2. **Resume** - upload a PDF/DOCX/TXT file or paste the text,
-           then click **Parse** to parse the job and resume together.
-           Use **Clean data** below **Parse** to clear the form.
-        3. **Score** - click **Calculate match score**. The result is
-           saved and appears under **History**.
-
-        Use **Light** / **Dark** in the sidebar to switch theme.
-        """
-    )
+with how_tab:
+    st.markdown("""
+    1. **Job description** — paste the text, or a Google Docs / Drive link
+       (share it as *Anyone with the link can view*).
+    2. **Resume** — upload a PDF, DOCX or TXT file, or paste the text.
+    3. Click **Parse** — the job and resume become structured data.
+    4. Click **Calculate match score** to see the score, matched skills and
+       missing skills. Every match is saved in **History**.
+    """)
