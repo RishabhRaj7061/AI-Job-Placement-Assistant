@@ -9,7 +9,7 @@ from job_schema import CandidateSchema, JobSchema
 
 MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 FALLBACK = "openai/gpt-oss-20b"  # if MODEL is unavailable on the Groq account
-MAX_CHARS, MAX_TOKENS = 6000, 1024  # small/fast; avoids Groq 413s
+MAX_CHARS, MAX_TOKENS = 6000, 1024# small/fast; avoids Groq 413s
 
 def _client():
     load_dotenv()
@@ -46,7 +46,7 @@ def _parse(text: str, schema, label: str, client=None):
                         raise ValueError("Document is too large for Groq (413) even after "
                                          "shortening it. Please use a shorter text or file.") from exc
                     continue
-                if code == 404 or "model_not_found" in msg:
+                if code in (400, 404) or "model" in msg:
                     break  # try FALLBACK
                 raise
             return schema.model_validate(json.loads(reply.choices[0].message.content))
