@@ -9,6 +9,7 @@ from job_schema import CandidateSchema, JobSchema
 
 MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 FALLBACK = "openai/gpt-oss-20b"  # if MODEL is unavailable on the Groq account
+MODELS = (MODEL, FALLBACK, "llama-3.3-70b-versatile")
 MAX_CHARS, MAX_TOKENS = 6000, 1024# small/fast; avoids Groq 413s
 
 def _client():
@@ -31,7 +32,7 @@ def _parse(text: str, schema, label: str, client=None):
         raise ValueError(f"The {label} text is empty.")
     fields = ", ".join(f"{k}:{v.annotation}" for k, v in schema.model_fields.items())
     prompt = f"Extract {label} as JSON only, keys/types: {fields}. Unknown: null, lists: []. Never invent."
-    for model in dict.fromkeys((MODEL, FALLBACK)):
+    for model in dict.fromkeys(MODELS):
         for limit in (MAX_CHARS, MAX_CHARS // 2):  # on 413, retry once at half size
             try:
                 reply = (client or _client()).chat.completions.create(
@@ -49,8 +50,11 @@ def _parse(text: str, schema, label: str, client=None):
                 if code in (400, 404) or "model" in msg:
                     break  # try FALLBACK
                 raise
-            return schema.model_validate(json.loads(reply.choices[0].message.content))
-    raise ValueError(f"Groq model {MODEL!r} is unavailable. Check GROQ_MODEL.")
+            try:
+                return schema.model_validate(json.loads(reply.choices[0].message.content or "{}"))
+            except Exception:
+                break
+    raise ValueError("Groq parsing failed on all models. Check GROQ_API_KEY and GROQ_MODEL.")
 
 def parse_job_description(text: str, client=None) -> JobSchema:
     return _parse(text, JobSchema, "job description", client)
