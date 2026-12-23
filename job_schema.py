@@ -1,12 +1,8 @@
-"""One shared shape for a job and a candidate.
-
-The LLM parser, FastAPI backend, scorer and Streamlit UI all use these
-Pydantic models, so a field means the same thing everywhere.
-"""
+"""One shared shape for a job and a candidate."""
 import re
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 def _coerce_skill_list(value: Any) -> Any:
@@ -37,7 +33,6 @@ def _coerce_years(value: Any) -> Any:
 
 
 def _coerce_text(value: Any, fallback: str) -> str:
-    """LLMs return null/blank for missing text; never crash on it."""
     text = value.strip() if isinstance(value, str) else ""
     return text or fallback
 
@@ -59,8 +54,7 @@ class JobSchema(BaseModel):
     def _role(cls, value: Any) -> str:
         return _coerce_text(value, "Unknown role")
 
-    @field_validator("required_skills", "preferred_skills", "responsibilities",
-                     mode="before")
+    @field_validator("required_skills", "preferred_skills", "responsibilities", mode="before")
     @classmethod
     def _skills(cls, value: Any) -> Any:
         return _coerce_skill_list(value)
@@ -96,8 +90,7 @@ class CandidateSchema(BaseModel):
             return ", ".join(str(v) for v in value if v) or None
         return value
 
-    @field_validator("skills", "links", "projects", "certifications",
-                     mode="before")
+    @field_validator("skills", "links", "projects", "certifications", mode="before")
     @classmethod
     def _skills(cls, value: Any) -> Any:
         return _coerce_skill_list(value)
@@ -114,11 +107,38 @@ class MatchRequest(BaseModel):
 
 
 class MatchResult(BaseModel):
-    candidate_name: str
-    job_role: str
+    candidate_name: str = "Unknown candidate"
+    job_role: str = "Unknown role"
     company_name: str | None = None
-    score: float
+    score: float = 0.0
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
     preferred_matched_skills: list[str] = Field(default_factory=list)
     summary: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _aliases(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            value = dict(value)
+            value.setdefault("job_role", value.pop("role", None))
+            value.setdefault("candidate_name", value.pop("name", None))
+        return value
+
+    @field_validator("candidate_name", mode="before")
+    @classmethod
+    def _candidate_name(cls, value: Any) -> str:
+        return _coerce_text(value, "Unknown candidate")
+
+    @field_validator("job_role", mode="before")
+    @classmethod
+    def _job_role(cls, value: Any) -> str:
+        return _coerce_text(value, "Unknown role")
+
+    @property
+    def role(self) -> str:
+        return self.job_role
+
+    @property
+    def name(self) -> str:
+        return self.candidate_name
