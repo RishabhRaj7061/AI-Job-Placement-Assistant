@@ -207,7 +207,7 @@ st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEME
 <p>Paste a job description or a Google Docs link, add a resume, and get a match score.</p></div>""",
             unsafe_allow_html=True)
 auth_bar()
-    roles_slider()
+roles_slider()
 st.markdown(
     '<div class="cards">' + "".join(
         f'<div class="card" style="background:{c};animation-delay:{i * 70}ms">'
