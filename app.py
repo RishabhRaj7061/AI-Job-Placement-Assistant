@@ -214,7 +214,7 @@ with match_tab:
     with resume_col:
         st.markdown("#### 2. Resume")
         resume_file = st.file_uploader(
-            "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"]
+            "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"],
             key="resume_file",
         )
         resume_text = st.text_area(
