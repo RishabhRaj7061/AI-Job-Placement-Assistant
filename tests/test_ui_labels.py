@@ -27,8 +27,8 @@ def test_ui_labels():
     assert "Backend status" not in source
     assert "Paste resume" not in source
     assert "Your details" not in source
-    assert "lottie-player" in source
-    assert "rt6IMg7FS7" in source
+    assert "qwbz5Gjtmp" in source
+    assert "user-searching-tojCzHtuR7" in source
 
 
 def test_restyle():
