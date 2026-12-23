@@ -3,10 +3,14 @@
 from pathlib import Path
 
 
-def test_ui_labels():
+def _read(name):
     root = Path(__file__).resolve().parents[1]
-    source = (root / "app.py").read_text()
-    config = (root / ".streamlit" / "config.toml").read_text()
+    return (root / name).read_text()
+
+
+def test_ui_labels():
+    source = _read("app.py")
+    config = _read(".streamlit/config.toml")
     # One Parse button parses both the job and the resume together.
     assert source.count('st.button("Parse"') == 1
     assert '"/parse-job"' in source
@@ -19,3 +23,21 @@ def test_ui_labels():
     assert 'button("Light"' in source
     assert 'button("Dark"' in source
     assert "Google Docs / Drive link" in source
+
+
+def test_restyle():
+    source = _read("app.py")
+    config = _read(".streamlit/config.toml")
+    # Black/white/mint palette, pill buttons, pastel cards, animation.
+    assert "#63f2b6" in source and "#63f2b6" in config
+    assert "border-radius:999px" in source
+    assert "PASTELS" in source
+    assert "@keyframes fadeUp" in source
+    assert "prefers-reduced-motion" in source
+    # Bold mixed headline with a serif-italic accent word.
+    assert "<em>right role</em>" in source
+    # Black slider shows honest latest checked roles, not job listings,
+    # and never exposes candidate names.
+    assert "LATEST CHECKED ROLES" in source
+    assert "not live job listings" in source
+    assert "get_matches" in source
