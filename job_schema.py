@@ -10,7 +10,6 @@ from pydantic import BaseModel, Field, field_validator
 
 
 def _coerce_skill_list(value: Any) -> Any:
-    """Accept a skill list, or a string like "Docker, AWS", from the LLM."""
     if value is None:
         return []
     if isinstance(value, str):
@@ -27,7 +26,6 @@ def _coerce_skill_list(value: Any) -> Any:
 
 
 def _coerce_years(value: Any) -> Any:
-    """Accept years as a number, or a string like "2 years" / "2+ years"."""
     if value is None or isinstance(value, bool):
         return value
     if isinstance(value, (int, float)):
@@ -116,6 +114,11 @@ class MatchRequest(BaseModel):
 
 
 class MatchResult(BaseModel):
+    candidate_name: str
+    job_role: str
+    company_name: str | None = None
     score: float
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
+    preferred_matched_skills: list[str] = Field(default_factory=list)
+    summary: str = ""
