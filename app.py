@@ -6,6 +6,7 @@ backend (main.py); it never calls Groq or the database directly.
 
 import html
 import json
+# 1. Setup: imports and backend address
 import os
 
 import requests
@@ -25,16 +26,17 @@ def set_dark_mode(value):
 
 
 def clean_data(state):
-    # Clear inputs, parsed results and match; keep theme/history.
-    state["job_text"] = ""
-    state["job_url"] = ""
-    state["resume_text"] = ""
+    # Clean data button: empty every input, parsed result and match.
+    # Theme and saved history stay, so the user can start a fresh match.
+    for key in ("job_text", "job_url", "resume_text"):
+        state[key] = ""
+    for key in ("job", "candidate", "result"):
+        state[key] = None
+    # A new uploader key gives a fresh, empty upload box (Streamlit rule).
     state["resume_upload_id"] = state.get("resume_upload_id", 0) + 1
-    state["job"] = None
-    state["candidate"] = None
-    state["result"] = None
 
 
+# 2. Theme colors + CSS. This only changes looks, not features.
 dark = bool(st.session_state.dark_mode)
 theme = {
     "bg": "#0d1117" if dark else "#f4f2ee",
@@ -112,13 +114,17 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# ---------- state + API helpers ----------
-for key, value in {
-    "job": None, "candidate": None, "result": None, "history": [],
-}.items():
+# 3. State + small helpers (backend calls, skill chips)
+# Remember values between clicks. Streamlit reruns this file on every click,
+# so session_state is where the inputs and results live.
+DEFAULTS = {"job_text": "", "job_url": "", "resume_text": "", "job": None,
+            "candidate": None, "result": None, "history": [],
+            "dark_mode": False, "resume_upload_id": 0}
+for key, value in DEFAULTS.items():
     st.session_state.setdefault(key, value)
 
 
+# Send data to backend; return its JSON, or raise a readable error.
 def api_post(path, **kwargs):
     response = requests.post(f"{API}{path}", timeout=120, **kwargs)
     if response.ok:
@@ -130,12 +136,14 @@ def api_post(path, **kwargs):
     raise RuntimeError(detail)
 
 
+# Read data from backend (used for health check and history).
 def api_get(path):
     response = requests.get(f"{API}{path}", timeout=30)
     response.raise_for_status()
     return response.json()
 
 
+# Show a list of skills as small rounded labels.
 def chips(title, items):
     if items:
         st.markdown(f"**{title}**")
@@ -145,7 +153,7 @@ def chips(title, items):
         )
 
 
-# ---------- sidebar: theme + status ----------
+# 4. Sidebar: theme switch + backend status (same UI as before)
 with st.sidebar:
     st.markdown("### Theme")
     light_col, dark_col = st.columns(2)
@@ -169,11 +177,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# Clean data button: on_click runs clean_data before the page redraws.
 st.button("Clean data", key="clean_data", on_click=clean_data, args=(st.session_state,))
 
 match_tab, history_tab, help_tab = st.tabs(["Match", "History", "How it works"])
 
+# Match tab holds steps 5-6 below.
 with match_tab:
+    # 5. Two columns: job on the left, resume on the right (same UI)
     job_col, resume_col = st.columns(2)
 
     with job_col:
@@ -278,6 +289,7 @@ with match_tab:
             mime="application/json",
         )
 
+# 6. History tab: past matches saved by backend
 with history_tab:
     if st.button("Refresh history"):
         try:
@@ -289,6 +301,7 @@ with history_tab:
     else:
         st.caption("No saved matches yet. Calculate a score, then refresh.")
 
+# 7. How it works tab: simple steps for the user
 with help_tab:
     st.markdown(
         """
