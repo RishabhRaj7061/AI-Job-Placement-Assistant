@@ -12,7 +12,7 @@ import requests
 from job_parser import extract_text
 
 PRIVATE_LINK_ERROR = (
-    "This Google link is not public, so its text cannot be read. "
+    "This Google link could not be opened - it may be private or deleted. "
     "In Google Drive, set sharing to 'Anyone with the link' (Viewer), "
     "then try again - or paste the job description text instead."
 )
@@ -44,7 +44,7 @@ def fetch_google_doc_text(url: str, get=requests.get) -> str:
     except requests.RequestException as error:
         raise ValueError(f"Could not reach Google to read that link: {error}") from error
     # A private file bounces to a sign-in / request-access page.
-    if response.status_code in (401, 403) or "accounts.google.com" in response.url:
+    if response.status_code in (401, 403, 404) or "accounts.google.com" in response.url:
         raise ValueError(PRIVATE_LINK_ERROR)
     if response.status_code != 200:
         raise ValueError(

@@ -49,7 +49,7 @@ def test_public_doc_text_is_returned():
 @pytest.mark.parametrize(
     "response",
     [
-        FakeResponse(status_code=403),
+        FakeResponse(status_code=403), FakeResponse(status_code=404),
         FakeResponse(content_type="text/html", text="<html>Sign in</html>"),
         FakeResponse(url="https://accounts.google.com/signin"),
     ],

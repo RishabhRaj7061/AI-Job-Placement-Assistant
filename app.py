@@ -50,7 +50,7 @@ st.markdown(
         --app-chip-bg: {theme['chip_bg']}; --app-chip-text: {theme['chip_text']};
         --app-shadow: {theme['shadow']};
     }}
-    .stApp {{ background: var(--app-bg); color: var(--app-text); }}
+    .stApp {{ background: var(--app-bg); color: var(--app-text); }} [data-testid="stHeader"] {{ background: var(--app-bg); }} textarea::placeholder, input::placeholder {{ color: var(--app-muted) !important; opacity: 1; }}
     [data-testid="stSidebar"] {{
         background: var(--app-sidebar); color: var(--app-text);
         border-right: 1px solid var(--app-border);
