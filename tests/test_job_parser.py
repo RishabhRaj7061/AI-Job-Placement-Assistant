@@ -40,7 +40,7 @@ def test_job_schema_role_none_and_blank():
     assert JobSchema(role="  ").role == "Unknown role"
     assert JobSchema().role == "Unknown role"
     assert JobSchema.model_validate_json('{"role": null}').role == "Unknown role"
-    assert CandidateSchema(name=None).name == "Unknown"
+    assert CandidateSchema(name=None).name == "Unknown candidate"
 
 
 def test_parse_role_null_from_llm():
