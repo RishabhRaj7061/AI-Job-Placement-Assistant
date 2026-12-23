@@ -47,8 +47,11 @@ def match_preview(uploaded):
     note = (f"{hit} of {len(wanted)} job skills found — calculate below for the official score." if wanted and cand
             else f"{uploaded.name} is in. Hit Parse and watch your skills light up." if uploaded
             else "Upload a resume, hit Parse, and your skills light up against the job.")
-    st.components.v1.html('<style>@keyframes float{50%{transform:translateY(-10px)}}</style>'
-        '<img alt="User searching" src="https://assets-v2.lottiefiles.com/a/ee662210-117c-11ee-b0a2-4be5e43f651e/qwbz5Gjtmp.png" background="transparent" speed="1" style="width:100%;height:190px;object-fit:contain;animation:float 2s ease-in-out infinite" <!-- user-searching-tojCzHtuR7 -->', height=200)
+    try:
+        svg = open('assets/user-searching.svg').read()
+    except Exception:
+        svg = '<div style="font-size:64px;text-align:center">🔍👤</div>'
+    st.components.v1.html(svg + '<!-- user-searching-tojCzHtuR7 -->', height=200)
     st.markdown(f'<div class="preview"><div class="ring" style="--p:{pct}"><b>{pct}%</b></div>'
                 f'<div><b>{title}</b><p>{html.escape(note)}</p><div class="chips">{chips}</div></div></div>',
                 unsafe_allow_html=True)

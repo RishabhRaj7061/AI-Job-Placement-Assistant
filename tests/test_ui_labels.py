@@ -27,7 +27,7 @@ def test_ui_labels():
     assert "Backend status" not in source
     assert "Paste resume" not in source
     assert "Your details" not in source
-    assert "qwbz5Gjtmp" in source
+    assert "assets/user-searching.svg" in source
     assert "user-searching-tojCzHtuR7" in source
 
 
