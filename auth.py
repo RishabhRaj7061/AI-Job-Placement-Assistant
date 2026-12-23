@@ -133,7 +133,7 @@ def render_auth(st, get):
         else:
             st.error("Gmail login is not configured yet: set GOOGLE_CLIENT_ID, "
                      "GOOGLE_CLIENT_SECRET and AUTH_COOKIE_SECRET (see AUTH_SETUP.md).")
-    st.caption("or sign in with a one-time code sent to your email")
+    st.caption("Sign in with a one-time code sent to your email")
     email = st.text_input("Email", key="auth_email", placeholder="you@example.com")
     if st.button("Send OTP", width="stretch"):
         if not valid_email(email):
