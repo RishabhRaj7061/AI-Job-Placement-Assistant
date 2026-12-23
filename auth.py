@@ -70,7 +70,7 @@ def _safe(get, name):
         value = get(name)
     except Exception:
         return None
-    return value if isinstance(value, str) and value.strip() else None
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def smtp_config(get):
