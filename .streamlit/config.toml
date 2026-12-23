@@ -1,12 +1,11 @@
-# Base theme = LinkedIn-style light mode (warm grey feed, white cards,
-# LinkedIn blue, near-black text). The in-app "Dark mode" toggle in
-# app.py overrides these with GitHub-style dark colours
-# (#0d1117 background, #161b22 cards, #e6edf3 text, #58a6ff links),
-# so both modes stay readable. Keep these values in sync with app.py.
+# Base theme = dark mode (the default), GitHub-style colours
+# (#0d1117 background, #161b22 cards, #e6edf3 text, #58a6ff links).
+# The in-app Light/Dark buttons in app.py override these colours,
+# so keep the values in sync with app.py.
 [theme]
-base = "light"
-primaryColor = "#0a66c2"
-backgroundColor = "#f4f2ee"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#191919"
+base = "dark"
+primaryColor = "#58a6ff"
+backgroundColor = "#0d1117"
+secondaryBackgroundColor = "#161b22"
+textColor = "#e6edf3"
 font = "sans serif"

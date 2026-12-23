@@ -18,7 +18,7 @@ FastAPI backend (main.py)
 
 | Layer | Tool | File |
 | --- | --- | --- |
-| Frontend | Streamlit, animated light/dark UI | `app.py` |
+| Frontend | Streamlit, dark-by-default UI; one Parse button for job + resume, Clean data below it | `app.py` |
 | Backend | FastAPI + Uvicorn | `main.py` |
 | AI parsing | Groq LLM, JSON output checked by Pydantic | `job_parser.py`, `job_schema.py` |
 | Scoring | Plain Python, no black box | `match_scorer.py` |

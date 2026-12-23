@@ -18,7 +18,7 @@ st.set_page_config(page_title="AI Job Placement Assistant", layout="wide")
 # ---------- theme (light / dark) ----------
 # Theme lives in session_state and is set by button callbacks, so clicking
 # Light/Dark always applies on the very next rerun.
-st.session_state.setdefault("dark_mode", False)
+st.session_state.setdefault("dark_mode", True)
 
 
 def set_dark_mode(value):
@@ -177,8 +177,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Clean data button: on_click runs clean_data before the page redraws.
-st.button("Clean data", key="clean_data", on_click=clean_data, args=(st.session_state,))
 
 match_tab, history_tab, help_tab = st.tabs(["Match", "History", "How it works"])
 
@@ -201,27 +199,6 @@ with match_tab:
             key="job_url",
             help="The link must be shared as 'Anyone with the link' (Viewer).",
         )
-        if st.button("Parse", key="parse_job"):
-            try:
-                with st.spinner("Reading the job..."):
-                    st.session_state.job = api_post(
-                        "/parse-job", json={"text": job_text, "url": job_url}
-                    )
-                st.session_state.result = None
-                st.success("Job parsed.")
-            except Exception as error:
-                st.error(str(error))
-        job = st.session_state.job
-        if job:
-            st.markdown(
-                f"**{job.get('role') or 'Job'}**"
-                + (f" at {job['company_name']}" if job.get("company_name") else "")
-            )
-            if job.get("location"):
-                st.caption(job["location"])
-            chips("Required skills", job.get("required_skills", []))
-            chips("Preferred skills", job.get("preferred_skills", []))
-
     with resume_col:
         st.markdown("#### 2. Resume")
         resume_file = st.file_uploader(
@@ -234,29 +211,47 @@ with match_tab:
             placeholder="Jane Doe. Skills: Python, SQL...",
             key="resume_text",
         )
-        if st.button("Parse", key="parse_resume"):
-            try:
-                with st.spinner("Reading the resume..."):
-                    if resume_file is not None:
-                        st.session_state.candidate = api_post(
-                            "/parse-resume",
-                            files={"file": (resume_file.name, resume_file.getvalue())},
-                        )
-                    else:
-                        st.session_state.candidate = api_post(
-                            "/parse-resume", data={"text": resume_text}
-                        )
-                st.session_state.result = None
-                st.success("Resume parsed.")
-            except Exception as error:
-                st.error(str(error))
+    if st.button("Parse", key="parse", type="primary"):
+        try:
+            with st.spinner("Reading the job and resume..."):
+                st.session_state.job = api_post(
+                    "/parse-job", json={"text": job_text, "url": job_url}
+                )
+                if resume_file is not None:
+                    st.session_state.candidate = api_post(
+                        "/parse-resume",
+                        files={"file": (resume_file.name, resume_file.getvalue())},
+                    )
+                else:
+                    st.session_state.candidate = api_post(
+                        "/parse-resume", data={"text": resume_text}
+                    )
+            st.session_state.result = None
+            st.success("Job and resume parsed.")
+        except Exception as error:
+            st.error(str(error))
+    st.button(
+        "Clean data", key="clean_data", on_click=clean_data, args=(st.session_state,)
+    )
+    job_col, resume_col = st.columns(2)
+    with job_col:
+        job = st.session_state.job
+        if job:
+            st.markdown(
+                f"**{job.get('role') or 'Job'}**"
+                + (f" at {job['company_name']}" if job.get("company_name") else "")
+            )
+            if job.get("location"):
+                st.caption(job["location"])
+            chips("Required skills", job.get("required_skills", []))
+            chips("Preferred skills", job.get("preferred_skills", []))
+    with resume_col:
         candidate = st.session_state.candidate
         if candidate:
             st.markdown(f"**{candidate.get('name') or 'Candidate'}**")
             if candidate.get("email"):
                 st.caption(candidate["email"])
             chips("Skills", candidate.get("skills", []))
-
     st.divider()
     st.markdown("#### 3. Match score")
     if st.button("Calculate match score"):
@@ -305,11 +300,11 @@ with history_tab:
 with help_tab:
     st.markdown(
         """
-        1. **Job** - paste the job description, or paste a Google Docs /
-           Drive link shared as *Anyone with the link* (Viewer), then
-           click **Parse**.
+                1. **Job** - paste the job description, or paste a Google Docs /
+           Drive link shared as *Anyone with the link* (Viewer).
         2. **Resume** - upload a PDF/DOCX/TXT file or paste the text,
-           then click **Parse**.
+           then click **Parse** to parse the job and resume together.
+           Use **Clean data** below **Parse** to clear the form.
         3. **Score** - click **Calculate match score**. The result is
            saved and appears under **History**.
 
