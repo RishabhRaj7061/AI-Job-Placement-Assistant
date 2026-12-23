@@ -233,7 +233,7 @@ with match_tab:
         
                     r = requests.post(f"{API}/parse-resume", timeout=60, **kwargs)
                     if r.ok:
-                    st.session_state.candidate = r.json()
+                        st.session_state.candidate = r.json()
                     else:
                         st.error(r.json().get("detail", r.text))
                 except requests.RequestException:
