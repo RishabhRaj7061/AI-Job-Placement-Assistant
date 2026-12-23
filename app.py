@@ -1,7 +1,7 @@
 """Streamlit frontend. Run: streamlit run app.py
 
 Jobright-inspired look (original branding/copy): white/black/mint, pill
-buttons, pastel cards. Dark is the default; Light/Dark both work. Talks to
+buttons, pastel cards. Light is the default; Light/Dark both work. Talks to
 the FastAPI backend only; never calls Groq or the database directly.
 """
 import html
@@ -12,10 +12,10 @@ import requests
 import streamlit as st
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
-st.set_page_config(page_title="AI Job Placement Assistant", layout="wide")
+st.set_page_config(page_title="AI Job Placement Assistant", layout="wide", initial_sidebar_state="collapsed")
 
-# Dark stays the default (Raj's choice); the buttons switch it live.
-st.session_state.setdefault("dark_mode", True)
+# Light is the default (Raj's choice); the buttons switch it live.
+st.session_state.setdefault("dark_mode", False)
 
 
 def set_dark_mode(value):
@@ -24,11 +24,34 @@ def set_dark_mode(value):
 
 def clean_data(state):
     """Clean data: empty every input, parsed result and match."""
-    for key in ("job_text", "job_url", "resume_text"):
+    for key in ("job_text", "job_url"):
         state[key] = ""
     for key in ("job", "candidate", "result"):
         state[key] = None
     state["resume_upload_id"] = state.get("resume_upload_id", 0) + 1
+
+
+def match_preview(uploaded):
+    """Animated skill preview shown where resume details used to be."""
+    job, cand = st.session_state.get("job") or {}, st.session_state.get("candidate") or {}
+    wanted = list(dict.fromkeys([*(job.get("required_skills") or []), *(job.get("preferred_skills") or [])]))
+    have = {str(s).strip().lower() for s in cand.get("skills") or []}
+    skills = wanted or list(cand.get("skills") or []) or ["Python", "SQL", "FastAPI", "Streamlit", "Git", "Docker"]
+    hit = sum(str(s).strip().lower() in have for s in wanted)
+    pct = round(100 * hit / len(wanted)) if wanted and cand else 0
+    chips = "".join(
+        f'<span class="chip{" on" if str(s).strip().lower() in have else ""}" '
+        f'style="animation-delay:{i * 90}ms">{"✓ " if str(s).strip().lower() in have else ""}{html.escape(str(s))}</span>'
+        for i, s in enumerate(skills[:12]))
+    title = f"{pct}% skill match ✦" if wanted and cand else "Ready to parse ✦" if uploaded else "Your match preview ✦"
+    note = (f"{hit} of {len(wanted)} job skills found — calculate below for the official score." if wanted and cand
+            else f"{uploaded.name} is in. Hit Parse and watch your skills light up." if uploaded
+            else "Upload a resume, hit Parse, and your skills light up against the job.")
+    st.components.v1.html('<script type="module" src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs"></script>'
+        '<dotlottie-player src="https://lottie.host/7a30479a-1163-11ee-9c3e-57d261ae916e/rt6IMg7FS7.lottie" background="transparent" speed="1" style="width:100%;height:190px" loop autoplay></dotlottie-player>', height=200)
+    st.markdown(f'<div class="preview"><div class="ring" style="--p:{pct}"><b>{pct}%</b></div>'
+                f'<div><b>{title}</b><p>{html.escape(note)}</p><div class="chips">{chips}</div></div></div>',
+                unsafe_allow_html=True)
 
 
 DARK = st.session_state.dark_mode
@@ -85,6 +108,16 @@ textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px r
 .card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}}
 .card:hover{{transform:translateY(-3px)}}
 .card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}}
+.preview{{display:flex;gap:1rem;align-items:center;background:linear-gradient(135deg,rgba(99,242,182,.18),transparent 55%),{CARD};border:1px dashed {MINT};border-radius:20px;padding:1rem;margin-top:.8rem;animation:fadeUp .55s ease both}}
+.preview p{{color:{MUTED};margin:.25rem 0 .6rem;font-size:.9rem}}
+.ring{{--p:0;flex:0 0 84px;height:84px;border-radius:50%;display:grid;place-items:center;background:conic-gradient({MINT} calc(var(--p)*1%),{LINE} 0);position:relative;animation:pulse 2.4s ease-in-out infinite}}
+.ring:before{{content:"";position:absolute;inset:9px;border-radius:50%;background:{CARD}}}
+.ring b{{position:relative}}
+.chips{{display:flex;flex-wrap:wrap;gap:.4rem}}
+.chip{{border:1px solid {LINE};border-radius:999px;padding:.22rem .65rem;font-size:.82rem;color:{MUTED};animation:float 3s ease-in-out infinite alternate}}
+.chip.on{{background:{MINT};color:#000;border-color:{MINT};font-weight:800}}
+[data-testid="stSidebar"],[data-testid="collapsedControl"]{{display:none}}@keyframes float{{from{{transform:translateY(0)}}to{{transform:translateY(-4px)}}}}
+@keyframes pulse{{50%{{box-shadow:0 0 0 8px rgba(99,242,182,.15)}}}}
 @keyframes fadeUp{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
 @keyframes slideIn{{from{{opacity:0;transform:translateX(26px)}}to{{opacity:1;transform:none}}}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}}}
@@ -129,25 +162,12 @@ def roles_slider():
         unsafe_allow_html=True)
 
 
-# ---------- sidebar: theme + backend status ----------
-st.sidebar.markdown("**● AI Job Placement**")
-st.sidebar.subheader("Theme")
-light_col, dark_col = st.sidebar.columns(2)
-light_col.button("Light", on_click=set_dark_mode, args=(False,), width="stretch",
+# ---------- theme toggle (light by default, no sidebar) ----------
+_, light_col, dark_col = st.columns([6, 1, 1])
+light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
                  type="secondary" if DARK else "primary")
-dark_col.button("Dark", on_click=set_dark_mode, args=(True,), width="stretch",
+dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
                 type="primary" if DARK else "secondary")
-st.sidebar.caption("Dark mode is on." if DARK else "Light mode is on.")
-st.sidebar.divider()
-st.sidebar.subheader("Backend")
-st.sidebar.markdown(API)
-try:
-    if requests.get(f"{API}/health", timeout=5).ok:
-        st.sidebar.success("Backend is online.")
-    else:
-        st.sidebar.error("Backend returned an error.")
-except requests.RequestException:
-    st.sidebar.error("Backend is offline. Start it with: uvicorn main:app --reload")
 
 # ---------- hero + slider + feature cards ----------
 st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEMENT ASSISTANT</span>
@@ -161,7 +181,7 @@ st.markdown(
         f"<b>{t}</b><p>{d}</p></div>"
         for i, (c, t, d) in enumerate([
             (PASTELS[0], "1 · Parse the job", "Skills, role and requirements, structured."),
-            (PASTELS[2], "2 · Parse the resume", "PDF, DOCX, TXT or pasted text."),
+            (PASTELS[2], "2 · Parse the resume", "Upload a PDF, DOCX or TXT resume."),
             (PASTELS[1], "3 · See your score", "Match %, matched and missing skills."),
         ])) + "</div>", unsafe_allow_html=True)
 
@@ -184,7 +204,7 @@ with match_tab:
             uploaded = st.file_uploader(
                 "Upload a resume (PDF, DOCX or TXT)", type=["pdf", "docx", "txt"],
                 key=f"resume_upload_{st.session_state.get('resume_upload_id', 0)}")
-            st.text_area("Or paste the resume text", key="resume_text", height=120)
+            match_preview(uploaded)
 
     # One Parse button for both sides; Clean data sits below it.
     if st.button("Parse", type="primary", width="stretch"):
@@ -206,22 +226,20 @@ with match_tab:
                     st.error("Could not reach the backend.")
         else:
             st.warning("Paste a job description or a Google Docs link first.")
-        if uploaded is not None or st.session_state.resume_text.strip():
+        if uploaded is not None:
             with st.spinner("Parsing the resume..."):
                 try:
-                    # Backend: /parse-resume takes a file OR form text.
-                    kwargs = ({"files": {"file": (uploaded.name, uploaded.getvalue())}}
-                              if uploaded is not None else
-                              {"data": {"text": st.session_state.resume_text}})
+                    kwargs = {"files": {"file": (uploaded.name, uploaded.getvalue())}}
+        
                     r = requests.post(f"{API}/parse-resume", timeout=60, **kwargs)
                     if r.ok:
-                        st.session_state.candidate = r.json()
+                    st.session_state.candidate = r.json()
                     else:
                         st.error(r.json().get("detail", r.text))
                 except requests.RequestException:
                     st.error("Could not reach the backend.")
         else:
-            st.warning("Upload a resume or paste the resume text first.")
+            st.warning("Upload a resume first.")
     st.button("Clean data", key="clean_data", on_click=clean_data,
               args=(st.session_state,), width="stretch")
 
@@ -282,7 +300,7 @@ with how_tab:
     st.markdown("""
     1. **Job description** — paste the text, or a Google Docs / Drive link
        (share it as *Anyone with the link can view*).
-    2. **Resume** — upload a PDF, DOCX or TXT file, or paste the text.
+    2. **Resume** — upload a PDF, DOCX or TXT file.
     3. Click **Parse** — the job and resume become structured data.
     4. Click **Calculate match score** to see the score, matched skills and
        missing skills. Every match is saved in **History**.

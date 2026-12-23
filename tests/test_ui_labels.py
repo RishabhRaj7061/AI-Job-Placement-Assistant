@@ -17,12 +17,18 @@ def test_ui_labels():
     assert '/parse-resume"' in source
     # Clean data sits below Parse.
     assert source.index('st.button("Parse"') < source.index('key="clean_data"')
-    # Dark is the default theme, in the app state and the base theme.
-    assert 'st.session_state.setdefault("dark_mode", True)' in source
-    assert 'base = "dark"' in config
-    assert 'button("Light"' in source
-    assert 'button("Dark"' in source
+    # Light is the default theme, in the app state and the base theme.
+    assert 'st.session_state.setdefault("dark_mode", False)' in source
+    assert 'base = "light"' in config
+    assert '☀️ Light' in source
+    assert '🌙 Dark' in source
     assert "Google Docs / Drive link" in source
+    assert "st.sidebar" not in source
+    assert "Backend status" not in source
+    assert "Paste resume" not in source
+    assert "Your details" not in source
+    assert "dotlottie-player" in source
+    assert "rt6IMg7FS7" in source
 
 
 def test_restyle():

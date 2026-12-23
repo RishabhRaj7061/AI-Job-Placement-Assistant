@@ -1,10 +1,10 @@
-# Base theme = dark mode (the default): black background, white text,
+# Base theme = light mode (the default): white background, black text,
 # mint accent (#63f2b6). The in-app Light/Dark buttons in app.py override
 # these colors, so keep the values in sync with app.py.
 [theme]
-base = "dark"
+base = "light"
 primaryColor = "#63f2b6"
-backgroundColor = "#050505"
-secondaryBackgroundColor = "#121212"
-textColor = "#ffffff"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f7f5"
+textColor = "#111111"
 font = "sans serif"

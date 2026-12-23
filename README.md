@@ -18,7 +18,7 @@ FastAPI backend (main.py)
 
 | Layer | Tool | File |
 | --- | --- | --- |
-| Frontend | Streamlit, dark-by-default UI; one Parse button for job + resume, Clean data below it | `app.py` |
+| Frontend | Streamlit, light-by-default UI; one Parse button for job + resume, Clean data below it | `app.py` |
 | Backend | FastAPI + Uvicorn | `main.py` |
 | AI parsing | Groq LLM, JSON output checked by Pydantic | `job_parser.py`, `job_schema.py` |
 | Scoring | Plain Python, no black box | `match_scorer.py` |
@@ -62,7 +62,7 @@ streamlit run app.py
 # UI: http://localhost:8501
 ```
 
-No Groq key yet? Click **Load sample data** in the sidebar and calculate a match — scoring and SQLite history work without the LLM. Parsing real job/resume text needs `GROQ_API_KEY`.
+No Groq key yet? Upload a resume and calculate a match — scoring and SQLite history work without the LLM. Parsing real job/resume text needs `GROQ_API_KEY`.
 
 ## API
 
