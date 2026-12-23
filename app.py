@@ -190,8 +190,8 @@ with match_tab:
         job = st.session_state.job
         if job:
             st.markdown(
-                f"**{job.get('title') or 'Job'}**"
-                + (f" at {job['company']}" if job.get("company") else "")
+                f"**{job.get('role') or 'Job'}**"
+                + (f" at {job['company_name']}" if job.get("company_name") else "")
             )
             if job.get("location"):
                 st.caption(job["location"])
@@ -255,8 +255,8 @@ with match_tab:
         st.progress(min(max(result["score"], 0), 100) / 100)
         chips("Matched skills", result.get("matched_skills", []))
         chips("Missing skills", result.get("missing_skills", []))
-        if result.get("summary"):
-            st.write(result["summary"])
+        if result.get("fit"):
+            st.write(result["fit"])
         st.download_button(
             "Download result (JSON)",
             data=json.dumps(result, indent=2),
