@@ -28,7 +28,10 @@ def test_ui_labels():
     assert "Paste resume" not in source
     assert "Your details" not in source
     assert "assets/user-searching.svg" in source
-    assert "user-searching-tojCzHtuR7" in source
+    assert 'user-searching-tojCzHtuR7' in source
+    assert 'Continue as guest' in source
+    assert 'Sign in' in source
+    assert 'Relevant jobs for your skills' in source
 
 
 def test_restyle():

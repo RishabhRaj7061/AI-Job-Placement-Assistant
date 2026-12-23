@@ -31,6 +31,35 @@ def clean_data(state):
     state["resume_upload_id"] = state.get("resume_upload_id", 0) + 1
 
 
+def auth_bar():
+    user = st.session_state.get('user')
+    cols = st.columns([3, 1, 1])
+    if user:
+        cols[0].caption(f'👋 {user}')
+        if cols[2].button('Sign out'):
+            st.session_state.pop('user', None); st.rerun()
+    else:
+        with cols[1]:
+            with st.popover('Sign in'):
+                name = st.text_input('Name or email', key='login_name')
+                if st.button('Login') and name.strip():
+                    st.session_state['user'] = name.strip(); st.rerun()
+        if cols[2].button('Continue as guest'):
+            st.session_state['user'] = 'Guest'; st.rerun()
+
+def relevant_jobs():
+        import urllib.parse
+        skills = (st.session_state.get('candidate') or {}).get('skills') or []
+        if not skills:
+            return
+            st.subheader('Relevant jobs for your skills')
+            st.caption('Based on: ' + ', '.join(map(str, skills[:6])))
+            q = urllib.parse.quote_plus(' '.join(map(str, skills[:4])) + ' jobs')
+            cols = st.columns(3)
+            cols[0].link_button('LinkedIn jobs', f'https://www.linkedin.com/jobs/search/?keywords={q}', use_container_width=True)
+            cols[1].link_button('Indeed jobs', f'https://in.indeed.com/jobs?q={q}', use_container_width=True)
+            cols[2].link_button('Google jobs', f'https://www.google.com/search?q={q}', use_container_width=True)
+
 def match_preview(uploaded):
     """Animated skill preview shown where resume details used to be."""
     job, cand = st.session_state.get("job") or {}, st.session_state.get("candidate") or {}
@@ -177,7 +206,8 @@ st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEME
 <h1>Match your resume to the <em>right role</em> — in minutes.</h1>
 <p>Paste a job description or a Google Docs link, add a resume, and get a match score.</p></div>""",
             unsafe_allow_html=True)
-roles_slider()
+auth_bar()
+    roles_slider()
 st.markdown(
     '<div class="cards">' + "".join(
         f'<div class="card" style="background:{c};animation-delay:{i * 70}ms">'
@@ -264,7 +294,8 @@ with match_tab:
                                    "resume.json", "application/json")
 
     st.subheader("3. Match score")
-    if st.button("Calculate match score", type="primary", width="stretch"):
+    relevant_jobs()
+        if st.button("Calculate match score", type="primary", width="stretch"):
         if not job or not candidate:
             st.warning("Parse a job and a resume first.")
         else:
