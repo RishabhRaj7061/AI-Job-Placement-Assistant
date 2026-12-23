@@ -52,12 +52,12 @@ a{{color:{LINK}!important}}
  border-radius:999px!important;min-height:48px;padding:.55rem 1.4rem;font-weight:700;
  transition:transform .18s ease,box-shadow .18s ease,background .18s ease}}
 .stButton>button:hover,.stDownloadButton>button:hover{{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,242,182,.35)}}
-button[kind=primary]{{background:{MINT}!important;color:#000!important;border:1px solid {MINT}!important}}
+button[kind=primary],button[kind=primary] *{{background:{MINT}!important;color:#000!important;border:1px solid {MINT}!important}}
 button[kind=secondary]{{background:transparent!important;color:{TEXT}!important;border:1.5px solid {TEXT}!important}}
 /* pill tabs + rounded inputs/cards */
 [data-baseweb=tab-list]{{gap:.5rem;border-bottom:none}}
-[data-baseweb=tab]{{border:1.5px solid {LINE};border-radius:999px;padding:.45rem 1.1rem;color:{TEXT}}}
-[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:#000}}
+[role=tab],[data-baseweb=tab]{{border:1.5px solid {LINE};border-radius:999px;padding:.45rem 1.1rem;color:{TEXT}}}
+[role=tab][aria-selected=true],[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:#63f2b6}}
 textarea,input{{background:{CARD}!important;color:{TEXT}!important;border-radius:16px!important}}
 textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px rgba(99,242,182,.35)!important}}
 [data-testid=stVerticalBlockBorderWrapper]{{background:{CARD};border:1px solid {LINE};border-radius:24px;padding:.4rem .9rem}}
@@ -81,7 +81,7 @@ textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px r
 .role .score{{display:inline-block;background:#000;color:{MINT};border-radius:999px;padding:.18rem .7rem;font-weight:800;margin:.45rem 0}}
 .role span{{display:block;color:#444;font-size:.85rem}}
 /* pastel feature cards */
-.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}}
+.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}}
 .card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}}
 .card:hover{{transform:translateY(-3px)}}
 .card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}}
