@@ -52,12 +52,12 @@ a{{color:{LINK}!important}}
  border-radius:999px!important;min-height:48px;padding:.55rem 1.4rem;font-weight:700;
  transition:transform .18s ease,box-shadow .18s ease,background .18s ease}}
 .stButton>button:hover,.stDownloadButton>button:hover{{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,242,182,.35)}}
-button[kind=primary],button[kind=primary] *{{background:{MINT}!important;color:#000!important;border:1px solid {MINT}!important}}
+button[kind=primary],button[kind=primary] *{{background:{MINT}!important;color:#000!important;border-color:{MINT}!important}}
 button[kind=secondary]{{background:transparent!important;color:{TEXT}!important;border:1.5px solid {TEXT}!important}}
 /* pill tabs + rounded inputs/cards */
 [data-baseweb=tab-list]{{gap:.5rem;border-bottom:none}}
 [role=tab],[data-baseweb=tab]{{border:1.5px solid {LINE};border-radius:999px;padding:.45rem 1.1rem;color:{TEXT}}}
-[role=tab][aria-selected=true],[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:#63f2b6}}
+[role=tab][aria-selected=true],[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:{MINT}}}
 textarea,input{{background:{CARD}!important;color:{TEXT}!important;border-radius:16px!important}}
 textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px rgba(99,242,182,.35)!important}}
 [data-testid=stVerticalBlockBorderWrapper]{{background:{CARD};border:1px solid {LINE};border-radius:24px;padding:.4rem .9rem}}
@@ -112,7 +112,7 @@ def roles_slider():
         score = m.get("score")
         score = f"{score:g}% match" if isinstance(score, (int, float)) else "Checked"
         cards.append(
-            f'<div class="role" style="background:{PASTELS[len(cards) % len(PASTELS)]};' 
+            f'<div class="role" style="background:{PASTELS[len(cards) % len(PASTELS)]};'
             f'animation-delay:{len(cards) * 70}ms"><b>{html.escape(role)}</b>'
             f'<span class="score">{score}</span>'
             f'<span>{html.escape(str(m.get("fit") or ""))} · '
@@ -189,22 +189,15 @@ with match_tab:
     # One Parse button for both sides; Clean data sits below it.
     if st.button("Parse", type="primary", width="stretch"):
         st.session_state.job = st.session_state.candidate = st.session_state.result = None
-        if st.session_state.job_url.strip():
-            with st.spinner("Reading the Google Docs link..."):
-                try:
-                    r = requests.post(f"{API}/parse-job-url",
-                                      json={"url": st.session_state.job_url.strip()}, timeout=60)
-                    if r.ok:
-                        st.session_state.job = r.json()
-                    else:
-                        st.error(r.json().get("detail", r.text))
-                except requests.RequestException:
-                    st.error("Could not reach the backend.")
-        elif st.session_state.job_text.strip():
+        job_payload = (
+            {"url": st.session_state.job_url.strip()}
+            if st.session_state.job_url.strip()
+            else {"text": st.session_state.job_text}
+            if st.session_state.job_text.strip() else None)
+        if job_payload:
             with st.spinner("Parsing the job description..."):
                 try:
-                    r = requests.post(f"{API}/parse-job",
-                                      json={"text": st.session_state.job_text}, timeout=60)
+                    r = requests.post(f"{API}/parse-job", json=job_payload, timeout=60)
                     if r.ok:
                         st.session_state.job = r.json()
                     else:
@@ -213,23 +206,14 @@ with match_tab:
                     st.error("Could not reach the backend.")
         else:
             st.warning("Paste a job description or a Google Docs link first.")
-        if uploaded is not None:
-            with st.spinner("Parsing the resume file..."):
+        if uploaded is not None or st.session_state.resume_text.strip():
+            with st.spinner("Parsing the resume..."):
                 try:
-                    r = requests.post(f"{API}/parse-resume-file",
-                                      files={"file": (uploaded.name, uploaded.getvalue())},
-                                      timeout=60)
-                    if r.ok:
-                        st.session_state.candidate = r.json()
-                    else:
-                        st.error(r.json().get("detail", r.text))
-                except requests.RequestException:
-                    st.error("Could not reach the backend.")
-        elif st.session_state.resume_text.strip():
-            with st.spinner("Parsing the resume text..."):
-                try:
-                    r = requests.post(f"{API}/parse-resume",
-                                      json={"text": st.session_state.resume_text}, timeout=60)
+                    # Backend: /parse-resume takes a file OR form text.
+                    kwargs = ({"files": {"file": (uploaded.name, uploaded.getvalue())}}
+                              if uploaded is not None else
+                              {"data": {"text": st.session_state.resume_text}})
+                    r = requests.post(f"{API}/parse-resume", timeout=60, **kwargs)
                     if r.ok:
                         st.session_state.candidate = r.json()
                     else:
@@ -246,7 +230,8 @@ with match_tab:
         parsed_job_col, parsed_resume_col = st.columns(2, gap="large")
         if job:
             with parsed_job_col:
-                st.success(f"Job parsed: {job.get('role')} at {job.get('company')}")
+                company = job.get("company_name") or job.get("company")
+                st.success(f"Job parsed: {job.get('role')} at {company}")
                 st.json(job)
                 st.download_button("Download job JSON", json.dumps(job, indent=2),
                                    "job.json", "application/json")
