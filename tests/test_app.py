@@ -84,3 +84,20 @@ def test_api_health_and_match():
         assert response.status_code == 200
         assert response.json()["score"] == 50.0
         assert client.get("/matches").status_code == 200
+
+def test_job_schema_coerces_llm_string_fields():
+    job = JobSchema(preferred_skills="Docker, AWS", minimum_experience="2 years")
+    assert job.preferred_skills == ["Docker", "AWS"]
+    assert job.minimum_experience == 2
+
+
+def test_parse_job_coerces_string_preferred_skills_and_experience():
+    payload = {
+        "role": "Backend Developer",
+        "required_skills": ["Python", "FastAPI"],
+        "preferred_skills": "Docker, AWS",
+        "minimum_experience": "2 years",
+    }
+    job = parse_job_description("Backend role", client=FakeGroq(payload))
+    assert job.preferred_skills == ["Docker", "AWS"]
+    assert job.minimum_experience == 2
