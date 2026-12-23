@@ -22,7 +22,9 @@ services:
         value: 3.12.7
       - key: API_URL
         value: https://ai-job-placement-backend.onrender.com
-      # Email OTP: sender Gmail + app password (see AUTH_SETUP.md)
+      # Email OTP via Brevo HTTPS API (Render free blocks SMTP; see AUTH_SETUP.md)
+      - key: BREVO_API_KEY
+        sync: false
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASSWORD
@@ -35,4 +37,4 @@ services:
       - key: AUTH_COOKIE_SECRET
         sync: false
       - key: AUTH_REDIRECT_URI
-        value: https://ai-job-placement-frontend.onrender.com/oauth2callback
+        value: https://ai-job-placement-frontend-1wvp.onrender.com/oauth2callback

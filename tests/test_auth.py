@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -56,8 +57,32 @@ def test_send_otp_uses_smtp():
     assert "123456" in FakeSMTP.sent[0].get_content()
 
 
+def test_send_otp_uses_brevo_https():
+    seen = {}
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def opener(req, timeout=None):
+        seen["url"] = req.full_url
+        seen["key"] = req.headers.get("Api-key")
+        seen["body"] = json.loads(req.data)
+        return Resp()
+
+    cfg = {"from": "me@gmail.com", "brevo": "xkeysib-test"}
+    auth.send_otp("a@b.com", "123456", cfg, http_opener=opener)
+    assert seen["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert seen["key"] == "xkeysib-test"
+    assert seen["body"]["to"] == [{"email": "a@b.com"}]
+    assert "123456" in seen["body"]["textContent"]
+
+
 def test_send_otp_requires_config():
-    with pytest.raises(ValueError, match="SMTP_USER"):
+    with pytest.raises(ValueError, match="BREVO_API_KEY"):
         auth.send_otp("a@b.com", "123456", {"user": None, "password": None})
 
 
