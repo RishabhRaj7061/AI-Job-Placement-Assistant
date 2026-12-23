@@ -92,7 +92,8 @@ BG, CARD, TEXT, MUTED, LINE, LINK = (
     ("#050505", "#121212", "#ffffff", "#bdbdbd", "#2b2b2b", "#63f2b6")
     if DARK else
     ("#ffffff", "#ffffff", "#0a0a0a", "#555555", "#e6e6e0", "#0a7d6b")
-)MINT = "#4fe3c1"
+)
+MINT = "#4fe3c1"
 PASTELS = ["#c8f7dc", "#ffe3c2", "#e3dcff", "#cfeaff", "#ffd9e8"]
 
 st.markdown(f"""<style>
