@@ -3,7 +3,6 @@
 The LLM parser, FastAPI backend, scorer and Streamlit UI all use these
 Pydantic models, so a field means the same thing everywhere.
 """
-
 import re
 from typing import Any
 
@@ -15,11 +14,14 @@ def _coerce_skill_list(value: Any) -> Any:
     if value is None:
         return []
     if isinstance(value, str):
-        return [skill.strip() for skill in re.split(r"[,;\n]+", value) if skill.strip()]
+        return [s.strip() for s in re.split(r"[,;\n]+", value) if s.strip()]
     if isinstance(value, (list, tuple, set)):
         skills: list[str] = []
         for item in value:
-            skills.extend(_coerce_skill_list(item) if isinstance(item, str) else [item])
+            if item is None:
+                continue
+            skills.extend(_coerce_skill_list(item) if isinstance(item, str)
+                          else [str(item)])
         return skills
     return value
 
@@ -36,6 +38,12 @@ def _coerce_years(value: Any) -> Any:
     return value
 
 
+def _coerce_text(value: Any, fallback: str) -> str:
+    """LLMs return null/blank for missing text; never crash on it."""
+    text = value.strip() if isinstance(value, str) else ""
+    return text or fallback
+
+
 class JobSchema(BaseModel):
     role: str = "Unknown role"
     company_name: str | None = None
@@ -44,46 +52,52 @@ class JobSchema(BaseModel):
     required_skills: list[str] = Field(default_factory=list)
     preferred_skills: list[str] = Field(default_factory=list)
     minimum_experience: float | None = None
+    responsibilities: list[str] = Field(default_factory=list)
+    employment_type: str | None = None
+    description: str | None = None
 
-    @field_validator("required_skills", "preferred_skills", mode="before")
+    @field_validator("role", mode="before")
     @classmethod
-    def _skills_to_list(cls, value: Any) -> Any:
+    def _role(cls, value: Any) -> str:
+        return _coerce_text(value, "Unknown role")
+
+    @field_validator("required_skills", "preferred_skills", "responsibilities",
+                     mode="before")
+    @classmethod
+    def _skills(cls, value: Any) -> Any:
         return _coerce_skill_list(value)
 
     @field_validator("minimum_experience", mode="before")
     @classmethod
-    def _experience_to_years(cls, value: Any) -> Any:
+    def _exp(cls, value: Any) -> Any:
         return _coerce_years(value)
 
 
 class CandidateSchema(BaseModel):
-    name: str = "Unknown candidate"
+    name: str = "Unknown"
     email: str | None = None
+    phone: str | None = None
+    location: str | None = None
+    summary: str | None = None
     skills: list[str] = Field(default_factory=list)
     experience_years: float | None = None
-    education: str | None = None
+    education: list[str] = Field(default_factory=list)
+    links: list[str] = Field(default_factory=list)
+    projects: list[str] = Field(default_factory=list)
+    certifications: list[str] = Field(default_factory=list)
 
-    @field_validator("skills", mode="before")
+    @field_validator("name", mode="before")
     @classmethod
-    def _skills_to_list(cls, value: Any) -> Any:
+    def _name(cls, value: Any) -> str:
+        return _coerce_text(value, "Unknown")
+
+    @field_validator("skills", "education", "links", "projects",
+                     "certifications", mode="before")
+    @classmethod
+    def _skills(cls, value: Any) -> Any:
         return _coerce_skill_list(value)
 
     @field_validator("experience_years", mode="before")
     @classmethod
-    def _experience_to_years(cls, value: Any) -> Any:
+    def _exp(cls, value: Any) -> Any:
         return _coerce_years(value)
-
-
-class MatchRequest(BaseModel):
-    job: JobSchema
-    candidate: CandidateSchema
-
-
-class MatchResult(BaseModel):
-    candidate_name: str
-    role: str
-    score: float
-    fit: str
-    matched_skills: list[str]
-    missing_skills: list[str]
-    matched_preferred_skills: list[str] = Field(default_factory=list)
