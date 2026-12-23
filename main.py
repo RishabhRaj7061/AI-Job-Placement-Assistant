@@ -2,7 +2,7 @@
 
 Endpoints:
   GET  /health        check the API is alive
-  POST /parse-job     job description text  -> JobSchema (Groq)
+  POST /parse-job     job text or Google Docs/Drive link -> JobSchema (Groq)
   POST /parse-resume  resume file or text   -> CandidateSchema (Groq)
   POST /match         job + candidate       -> score, saved to SQLite
   GET  /matches       saved match history from SQLite
@@ -12,6 +12,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 import database
+from google_docs import fetch_google_doc_text
 from job_parser import extract_text, parse_job_description, parse_resume
 from job_schema import CandidateSchema, JobSchema, MatchRequest, MatchResult
 from match_scorer import score_match
@@ -24,8 +25,9 @@ def startup() -> None:
     database.init_db()
 
 
-class TextInput(BaseModel):
-    text: str
+class JobInput(BaseModel):
+    text: str | None = None
+    url: str | None = None  # public Google Docs / Drive link
 
 
 @app.get("/health")
@@ -34,9 +36,17 @@ def health() -> dict:
 
 
 @app.post("/parse-job", response_model=JobSchema)
-def parse_job(payload: TextInput) -> JobSchema:
+def parse_job(payload: JobInput) -> JobSchema:
     try:
-        return parse_job_description(payload.text)
+        if payload.url and payload.url.strip():
+            job_text = fetch_google_doc_text(payload.url)
+        elif payload.text and payload.text.strip():
+            job_text = payload.text
+        else:
+            raise ValueError(
+                "Paste a job description or a public Google Docs / Drive link."
+            )
+        return parse_job_description(job_text)
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
