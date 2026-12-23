@@ -9,7 +9,7 @@ def _read(name):
 
 
 def test_ui_labels():
-    source = _read("app.py")
+    source = _read("app.py") + _read("auth.py")
     config = _read(".streamlit/config.toml")
     # One Parse button parses both the job and the resume together.
     assert source.count('st.button("Parse"') == 1
