@@ -10,7 +10,7 @@ import os
 
 import requests
 import streamlit as st
-from auth import render_auth
+from auth import render_auth, render_top_bar
 from parsed_card import render_parsed, render_match
 from soft_skills import is_soft_skill
 
@@ -188,14 +188,8 @@ def roles_slider():
 
 
 # ---------- theme toggle (light by default, no sidebar) ----------
-if not st.session_state.get("user"):   
-    st.write("")
-    _, light_col, dark_col = st.columns([4, 1, 1])
-    light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
-                    type="secondary" if DARK else "primary", key="light_btn")
-    dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
-                    type="primary" if DARK else "secondary", key="dark_btn")
-
+render_top_bar(st, os.getenv)   
+    
 # ---------- hero + slider + feature cards ----------
 st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEMENT ASSISTANT</span>
 <h1>Match your resume to the <em>right role</em> — in minutes.</h1>

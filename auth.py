@@ -183,6 +183,27 @@ def _button(st, label):
         return st.button(label, use_container_width=True)
 
 
+def render_top_bar(st, get):
+    state = st.session_state
+    guser = _google_user(st)
+    if guser and not state.get("user"):
+        state.user = getattr(guser, "email", None) or getattr(guser, "name", None)
+    user = state.get("user")
+    cols = st.columns([6, 1, 1, 1] if user else [8, 1, 1])
+    if cols[1].button("☀️ Light", key="light_btn", use_container_width=True):
+        state.dark_mode = False
+        st.rerun()
+    if cols[2].button("🌙 Dark", key="dark_btn", use_container_width=True):
+        state.dark_mode = True
+        st.rerun()
+    if user and cols[3].button("Log out", use_container_width=True):
+        state.pop("user", None)
+        state.pop("welcomed", None)
+        if guser:
+            st.logout()
+        st.rerun()
+
+
 def render_auth(st, get):
     """Login UI: Gmail (Google OIDC), Email OTP, or Guest. No fake logins."""
     try:
@@ -193,23 +214,9 @@ def render_auth(st, get):
     state = st.session_state
     if guser is not None:
         state.user = getattr(guser, "email", None) or getattr(guser, "name", "Gmail user")
-    st.subheader("Account")
     if state.get("user"):
-        st.success(f"Signed in as {state.user}")
-        cols = st.columns([1, 1, 1])
-        if cols[0].button("☀ Light", key="light_btn"): state.dark_mode = False
-        if cols[1].button("🌙 Dark", key="dark_btn"): state.dark_mode = True
-        if cols[2].button("Log out"):
-
-            state.user = None
-            state.pop("otp_record", None)
-            if guser is not None:
-                try:
-                    st.logout()
-                except Exception:
-                    pass
-            st.rerun()
         return
+    st.subheader("Account")
     if _button(st, "Login with Gmail"):
         if google_ready:
             try:
