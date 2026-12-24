@@ -88,7 +88,7 @@ PASTELS = ["#c8f7dc", "#ffe3c2", "#e3dcff", "#cfeaff", "#ffd9e8"]
 
 st.markdown(f"""<style>
 .stApp{{background:{BG};color:{TEXT};font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}}
-.block-container{{max-width:1180px;padding-top:2.2rem}}
+.block-container{{max-width:1100px;padding-top:2.2rem}}
 [data-testid=stSidebar]{{background:{CARD};border-right:1px solid {LINE}}}
 [data-testid=stSidebar] *{{color:{TEXT}}}
 a{{color:{LINK}!important}}
