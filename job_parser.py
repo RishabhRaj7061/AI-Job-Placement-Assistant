@@ -77,3 +77,32 @@ def extract_text(filename: str, data: bytes) -> str:
     if name.endswith(".txt"):
         return data.decode(errors="ignore").strip()
     raise ValueError("Unsupported file type. Upload a PDF, DOCX or TXT file.")
+
+def _ocr_pdf(data: bytes) -> str:
+    import base64
+    from PIL import Image
+    from pypdf import PdfReader
+    out = []
+    for page in list(PdfReader(io.BytesIO(data)).pages)[:5]:
+        imgs = list(page.images)
+        if not imgs:
+            continue
+        raw = max(imgs, key=lambda i: len(i.data)).data
+        im = Image.open(io.BytesIO(raw)).convert('RGB')
+        im.thumbnail((1600, 2200))
+        buf = io.BytesIO(); im.save(buf, 'JPEG', quality=85)
+        b64 = base64.b64encode(buf.getvalue()).decode()
+        for model in ('meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct'):
+            try:
+                r = _client().chat.completions.create(model=model, temperature=0, max_tokens=4096, messages=[{'role': 'user', 'content': [{'type': 'text', 'text': 'Transcribe all text in this scanned document page exactly. Output only the text.'}, {'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + b64}}]}])
+                out.append(r.choices[0].message.content or ''); break
+            except Exception:
+                continue
+    return '\n'.join(out).strip()
+_orig_extract_text = extract_text
+
+def extract_text(filename: str, data: bytes) -> str:
+    text = _orig_extract_text(filename, data)
+    if filename.lower().endswith('.pdf') and len(text) < 200:
+        return _ocr_pdf(data) or text
+    return text
