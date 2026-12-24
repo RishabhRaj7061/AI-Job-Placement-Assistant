@@ -54,3 +54,27 @@ if __name__ == "__main__":
     demo_job = JobSchema(role="Python Developer", required_skills=["Python", "SQL"], preferred_skills=["FastAPI"])
     demo_candidate = CandidateSchema(name="Demo Candidate", skills=["python", "FastAPI"])
     print(score_match(demo_job, demo_candidate).model_dump())
+
+# --- Soft skills: handled separately, never in score or missing ---
+from soft_skills import is_soft_skill, split_skills
+
+_orig_score_match = score_match
+
+def score_match(job, candidate):
+    technical_required, soft_required = split_skills(job.required_skills)
+    technical_preferred, soft_preferred = split_skills(job.preferred_skills)
+    soft = soft_required + [s for s in soft_preferred if s not in soft_required]
+    tech_job = job.model_copy(update={'required_skills': technical_required, 'preferred_skills': technical_preferred})
+    result = _orig_score_match(tech_job, candidate)
+    resume_text = ' '.join(candidate.skills + [candidate.summary or '']).lower()
+    found = []
+    for s in soft:
+        words = [w for w in _clean(s).replace('/', ' ').replace('-', ' ').split() if len(w) > 3]
+        if words and any(w in resume_text for w in words):
+            found.append(s)
+    result.soft_skills = soft
+    result.soft_skills_found = found
+    result.missing_skills = [s for s in result.missing_skills if not is_soft_skill(s)]
+    result.matched_skills = [s for s in result.matched_skills if not is_soft_skill(s)]
+    result.matched_preferred_skills = [s for s in result.matched_preferred_skills if not is_soft_skill(s)]
+    return result
