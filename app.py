@@ -11,7 +11,8 @@ import os
 import requests
 import streamlit as st
 from auth import render_auth
-from parsed_card import render_parsed
+from parsed_card import render_parsed, render_match
+from soft_skills import is_soft_skill
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="AI Job Placement Assistant", layout="wide", initial_sidebar_state="collapsed")
@@ -52,6 +53,7 @@ def match_preview(uploaded):
     """Animated skill preview shown where resume details used to be."""
     job, cand = st.session_state.get("job") or {}, st.session_state.get("candidate") or {}
     wanted = list(dict.fromkeys([*(job.get("required_skills") or []), *(job.get("preferred_skills") or [])]))
+    wanted = [s for s in wanted if not is_soft_skill(s)]
     have = {str(s).strip().lower() for s in cand.get("skills") or []}
     skills = wanted or list(cand.get("skills") or []) or ["Python", "SQL", "FastAPI", "Streamlit", "Git", "Docker"]
     hit = sum(str(s).strip().lower() in have for s in wanted)
@@ -306,8 +308,7 @@ with match_tab:
         st.metric("Match score", f"{score}%")
         st.progress(min(max(score, 0), 100) / 100)
         st.write(f"**Fit:** {result.get('fit')}")
-        st.write("**Matched skills:**", ", ".join(result.get("matched_skills", [])) or "None")
-        st.write("**Missing skills:**", ", ".join(result.get("missing_skills", [])) or "None")
+        render_match(result)
         st.download_button("Download match JSON", json.dumps(result, indent=2),
                            "match.json", "application/json")
 
