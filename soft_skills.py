@@ -2,7 +2,7 @@
 and are never shown as missing. The score is technical skills only."""
 
 _TECHNICAL = (
-    'ms-office', 'ms office', 'microsoft', 'excel', 'powerpoint', 'power point',
+    'ms-office', 'ms office', 'microsoft', 'ms excel', 'powerpoint', 'power point',
     'ppt', 'word', 'python', 'sql', 'java', 'javascript', 'typescript', 'api',
     'software', 'programming', 'coding', 'database', 'cloud', 'docker', 'git',
     'machine learning', 'data analysis', 'crm', 'sap', 'tally', 'accounting',
