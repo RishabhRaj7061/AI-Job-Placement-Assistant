@@ -189,7 +189,7 @@ def render_top_bar(st, get):
     if guser and not state.get("user"):
         state.user = getattr(guser, "email", None) or getattr(guser, "name", None)
     user = state.get("user")
-    cols = st.columns([6, 1, 1, 1] if user else [8, 1, 1])
+    cols = st.columns([3, 1, 1, 1] if user else [4, 1, 1])
     if cols[1].button("☀️ Light", key="light_btn", use_container_width=True):
         state.dark_mode = False
         st.rerun()
