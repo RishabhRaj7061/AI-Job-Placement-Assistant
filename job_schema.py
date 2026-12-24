@@ -113,6 +113,8 @@ class MatchResult(BaseModel):
     fit: str = ""
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
+    soft_skills: list[str] = Field(default_factory=list)
+    soft_skills_found: list[str] = Field(default_factory=list)
     matched_preferred_skills: list[str] = Field(default_factory=list)
     summary: str = ""
 
