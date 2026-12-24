@@ -128,7 +128,7 @@ st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEME
 <h1>Match your resume to the <em>right role</em> — in minutes.</h1>
 <p>Paste a job description or a Google Docs link, add a resume, and get a match score.</p></div>""",
             unsafe_allow_html=True)
-st.caption("Created by Rishabh Raj")
+st.markdown('<div style="display:flex;align-items:center;gap:8px;margin:6px 0 14px"><span style="color:#6b7280;font-size:.85rem">Created by</span><a href="https://github.com/RishabhRaj7061" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600"><img src="https://github.com/RishabhRaj7061.png?size=64" alt="Rishabh Raj" width="24" height="24" style="border-radius:50%;object-fit:cover"><span>Rishabh Raj</span><img src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" alt="GitHub" width="20" height="20" style="border-radius:50%"></a></div>', unsafe_allow_html=True)
 auth_bar()
 if not st.session_state.get("user"): st.stop()
 if not st.session_state.get("welcomed"):
