@@ -128,7 +128,7 @@ textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px r
 /* pastel feature cards */
 .cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}}
 .card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}}
-@media(max-width:640px){{[data-testid=stHorizontalBlock]:has(.st-key-light_btn){{flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end!important}}.st-key-light_btn button,.st-key-dark_btn button{{width:44px!important;height:44px!important;padding:0!important}}}}
+@media(max-width:640px){{[data-testid=stHorizontalBlock]:has(.st-key-light_btn){{flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end!important}}.st-key-light_btn button,.st-key-dark_btn button{{width:84px!important;height:44px!important;padding:0!important}}}}
 .card:hover{{transform:translateY(-3px)}}
 .card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}}
 .preview{{display:flex;gap:1rem;align-items:center;background:linear-gradient(135deg,rgba(99,242,182,.18),transparent 55%),{CARD};border:1px dashed {MINT};border-radius:20px;padding:1rem;margin-top:.8rem;animation:fadeUp .55s ease both}}
@@ -187,10 +187,10 @@ def roles_slider():
 
 # ---------- theme toggle (light by default, no sidebar) ----------
 st.write("")
-_, light_col, dark_col = st.columns([20, 1, 1])
-light_col.button("☀️", on_click=set_dark_mode, args=(False,), width="stretch",
+_, light_col, dark_col = st.columns([6, 1, 1])
+light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
                  type="secondary" if DARK else "primary", key="light_btn")
-dark_col.button("🌙", on_click=set_dark_mode, args=(True,), width="stretch",
+dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
                 type="primary" if DARK else "secondary", key="dark_btn")
 
 # ---------- hero + slider + feature cards ----------
@@ -205,9 +205,6 @@ if not st.session_state.get("welcomed"):
         st.session_state.welcomed = True
         st.session_state.dark_mode = False
         st.rerun()
-if not st.session_state.get("celebrated"):
-    st.session_state.celebrated = True
-    st.balloons()
 roles_slider()
 st.markdown(
     '<div class="cards">' + "".join(
