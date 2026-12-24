@@ -185,10 +185,10 @@ def roles_slider():
 
 
 # ---------- theme toggle (light by default, no sidebar) ----------
-_, light_col, dark_col = st.columns([6, 1, 1])
-light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
+_, light_col, dark_col = st.columns([12, 1, 1]
+light_col.button("☀️", on_click=set_dark_mode, args=(False,), width="stretch",
                  type="secondary" if DARK else "primary")
-dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
+dark_col.button",🌙 on_click=set_dark_mode, args=(True,), width="stretch",
                 type="primary" if DARK else "secondary")
 
 # ---------- hero + slider + feature cards ----------
@@ -196,6 +196,7 @@ st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEME
 <h1>Match your resume to the <em>right role</em> — in minutes.</h1>
 <p>Paste a job description or a Google Docs link, add a resume, and get a match score.</p></div>""",
             unsafe_allow_html=True)
+st.caption("Created by Rishabh Raj")
 auth_bar()
 if not st.session_state.get("user"): st.stop()
 roles_slider()

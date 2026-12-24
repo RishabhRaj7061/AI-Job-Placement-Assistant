@@ -1,5 +1,9 @@
 # AI Job Placement Assistant
 
+Live app: https://ai-job-placement-frontend-1wvp.onrender.com/
+Created by Rishabh Raj
+
+
 A small, easy-to-explain full-stack Python project: paste a job description, add a candidate resume, and get a clear skill-match score with matched and missing skills.
 
 ![Tests](https://github.com/RishabhRaj7061/AI-Job-Placement-Assistant/actions/workflows/tests.yml/badge.svg)
