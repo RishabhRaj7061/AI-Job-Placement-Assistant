@@ -196,7 +196,11 @@ def render_auth(st, get):
     st.subheader("Account")
     if state.get("user"):
         st.success(f"Signed in as {state.user}")
-        if _button(st, "Log out"):
+        cols = st.columns([1, 1, 1])
+        if cols[0].button("☀ Light", key="light_btn"): state.dark_mode = False
+        if cols[1].button("🌙 Dark", key="dark_btn"): state.dark_mode = True
+        if cols[2].button("Log out"):
+
             state.user = None
             state.pop("otp_record", None)
             if guser is not None:

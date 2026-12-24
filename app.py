@@ -128,6 +128,8 @@ textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px r
 /* pastel feature cards */
 .cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}}
 .card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}}
+.st-key-light_btn button,.st-key-dark_btn button{{padding:.45rem .7rem!important;white-space:nowrap!important;animation:themeBlink 1.6s infinite}}
+@keyframes themeBlink{{50%{{box-shadow:0 0 18px 5px #ff8c00}}}}
 @media(max-width:640px){{[data-testid=stHorizontalBlock]:has(.st-key-light_btn){{flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end!important}}.st-key-light_btn button,.st-key-dark_btn button{{width:84px!important;height:44px!important;padding:0!important}}}}
 .card:hover{{transform:translateY(-3px)}}
 .card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}}
@@ -186,12 +188,13 @@ def roles_slider():
 
 
 # ---------- theme toggle (light by default, no sidebar) ----------
-st.write("")
-_, light_col, dark_col = st.columns([4, 1, 1])
-light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
-                 type="secondary" if DARK else "primary", key="light_btn")
-dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
-                type="primary" if DARK else "secondary", key="dark_btn")
+if not st.session_state.get("user"):   
+    st.write("")
+    _, light_col, dark_col = st.columns([4, 1, 1])
+    light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
+                    type="secondary" if DARK else "primary", key="light_btn")
+    dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
+                    type="primary" if DARK else "secondary", key="dark_btn")
 
 # ---------- hero + slider + feature cards ----------
 st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEMENT ASSISTANT</span>
