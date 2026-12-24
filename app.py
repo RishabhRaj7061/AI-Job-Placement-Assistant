@@ -185,10 +185,10 @@ def roles_slider():
 
 
 # ---------- theme toggle (light by default, no sidebar) ----------
-_, light_col, dark_col = st.columns([12, 1, 1]
+_, light_col, dark_col = st.columns([12, 1, 1])
 light_col.button("☀️", on_click=set_dark_mode, args=(False,), width="stretch",
                  type="secondary" if DARK else "primary")
-dark_col.button",🌙 on_click=set_dark_mode, args=(True,), width="stretch",
+dark_col.button("🌙", on_click=set_dark_mode, args=(True,), width="stretch",
                 type="primary" if DARK else "secondary")
 
 # ---------- hero + slider + feature cards ----------
