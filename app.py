@@ -187,7 +187,7 @@ def roles_slider():
 
 # ---------- theme toggle (light by default, no sidebar) ----------
 st.write("")
-_, light_col, dark_col = st.columns([6, 1, 1])
+_, light_col, dark_col = st.columns([4, 1, 1])
 light_col.button("☀️ Light", on_click=set_dark_mode, args=(False,), width="stretch",
                  type="secondary" if DARK else "primary", key="light_btn")
 dark_col.button("🌙 Dark", on_click=set_dark_mode, args=(True,), width="stretch",
