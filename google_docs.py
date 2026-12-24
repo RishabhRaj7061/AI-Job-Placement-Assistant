@@ -63,3 +63,14 @@ def fetch_google_doc_text(url: str, get=requests.get) -> str:
     if not text.strip():
         raise ValueError("No readable text was found in that Google document.")
     return text.strip()
+
+_orig_fetch = fetch_google_doc_text
+
+def fetch_google_doc_text(url: str, get=requests.get) -> str:
+    response = get(google_export_url(url), timeout=30, allow_redirects=True)
+    print('drive fetch', response.status_code, response.headers.get('content-type'), response.content[:4], flush=True)
+    if response.content[:4] == b'%PDF':
+        text = extract_text('job.pdf', response.content)
+        if text.strip():
+            return text.strip()
+    return _orig_fetch(url, get=get)
