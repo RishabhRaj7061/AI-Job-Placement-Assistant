@@ -18,7 +18,7 @@ API = os.getenv("API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="AI Job Placement Assistant", layout="wide", initial_sidebar_state="collapsed")
 
 # Light is the default (Raj's choice); the buttons switch it live.
-st.session_state.setdefault("dark_mode", False)
+st.session_state.setdefault("dark_mode",True)
 
 
 def set_dark_mode(value):
@@ -199,6 +199,13 @@ st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEME
 st.caption("Created by Rishabh Raj")
 auth_bar()
 if not st.session_state.get("user"): st.stop()
+if not st.session_state.get("welcomed"):
+        st.session_state.welcomed = True
+        st.session_state.dark_mode = False
+        st.rerun()
+if not st.session_state.get("celebrated"):
+    st.session_state.celebrated = True
+    st.balloons()
 roles_slider()
 st.markdown(
     '<div class="cards">' + "".join(
