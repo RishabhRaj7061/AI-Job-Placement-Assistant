@@ -1,0 +1,19 @@
+Job Title: Junior Python Developer
+Company: Example Tech Pvt Ltd
+Location: Bengaluru, India (Hybrid)
+Employment Type: Full-time
+Experience Required: 0-2 years
+Salary: INR 6-9 LPA
+
+About the role:
+We are looking for a Junior Python Developer to build data-driven web applications and APIs.
+
+Required Skills: Python, SQL, Git, REST APIs
+Preferred Skills: Streamlit, Pandas, Docker
+
+Responsibilities:
+- Build and maintain Python services and dashboards
+- Write clean, tested code and participate in code reviews
+- Work with the data team on ETL pipelines
+
+Education: Bachelor's degree in Computer Science or related field
