@@ -10,7 +10,7 @@ from job_schema import CandidateSchema, JobSchema
 MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 FALLBACK = "openai/gpt-oss-20b"  # if MODEL is unavailable on the Groq account
 MODELS = (MODEL, FALLBACK, "llama-3.3-70b-versatile")
-MAX_CHARS, MAX_TOKENS = 6000, 1024# small/fast; avoids Groq 413s
+MAX_CHARS, MAX_TOKENS = 6000, 4096# small/fast; avoids Groq 413s
 
 def _client():
     load_dotenv()
