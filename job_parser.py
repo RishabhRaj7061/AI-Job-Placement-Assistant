@@ -106,3 +106,36 @@ def extract_text(filename: str, data: bytes) -> str:
     if filename.lower().endswith('.pdf') and len(text) < 200:
         return _ocr_pdf(data) or text
     return text
+
+def _ocr_pdf(data: bytes) -> str:
+    import base64
+    from PIL import Image
+    from pypdf import PdfReader
+    out = []
+    for page in list(PdfReader(io.BytesIO(data)).pages)[:5]:
+        imgs = list(page.images)
+        print('OCR page images:', len(imgs), flush=True)
+        if not imgs:
+            continue
+        raw = max(imgs, key=lambda i: len(i.data)).data
+        im = Image.open(io.BytesIO(raw)).convert('RGB')
+        im.thumbnail((1600, 2200))
+        buf = io.BytesIO(); im.save(buf, 'JPEG', quality=85)
+        b64 = base64.b64encode(buf.getvalue()).decode()
+        try:
+            r = _client().chat.completions.create(model='qwen/qwen3.8-27b', temperature=0, max_tokens=4096, messages=[{'role': 'user', 'content': [{'type': 'text', 'text': 'Transcribe all text in this scanned document page exactly. Output only the text.'}, {'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + b64}}]}])
+            out.append(r.choices[0].message.content or '')
+        except Exception as e:
+            print('OCR failed:', e, flush=True)
+    print('OCR chars:', sum(len(x) for x in out), flush=True)
+    return '\n'.join(out).strip()
+
+_orig_extract_text2 = extract_text
+
+def extract_text(filename: str, data: bytes) -> str:
+    text = _orig_extract_text2(filename, data)
+    print('extract_text', filename, len(text), flush=True)
+    if filename.lower().endswith('.pdf') and len(text) < 2000:
+        ocr = _ocr_pdf(data)
+        return ocr if len(ocr) > len(text) else text
+    return text
