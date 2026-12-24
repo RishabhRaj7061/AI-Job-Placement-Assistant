@@ -11,6 +11,7 @@ import os
 import requests
 import streamlit as st
 from auth import render_auth
+from parsed_card import render_parsed
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="AI Job Placement Assistant", layout="wide", initial_sidebar_state="collapsed")
@@ -271,13 +272,13 @@ with match_tab:
             with parsed_job_col:
                 company = job.get("company_name") or job.get("company")
                 st.success(f"Job parsed: {job.get('role')} at {company}")
-                st.json(job)
+                render_parsed(job)
                 st.download_button("Download job JSON", json.dumps(job, indent=2),
                                    "job.json", "application/json")
         if candidate:
             with parsed_resume_col:
                 st.success(f"Resume parsed: {candidate.get('name')}")
-                st.json(candidate)
+                render_parsed(candidate, 'resume')
                 st.download_button("Download resume JSON", json.dumps(candidate, indent=2),
                                    "resume.json", "application/json")
 
