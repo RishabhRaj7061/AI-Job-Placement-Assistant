@@ -43,7 +43,7 @@ def _digest(email, code):
 
 
 def new_otp(email, now=None, code=None):
-    """Return (code_to_email, record_to_store); only the hash is stored."""
+
     code = code or f"{secrets.randbelow(1_000_000):06d}"
     record = {"email": _clean(email).lower(), "hash": _digest(email, code),
               "expires": (time.time() if now is None else now) + OTP_TTL, "attempts": 0}
@@ -205,7 +205,7 @@ def render_top_bar(st, get):
 
 
 def render_auth(st, get):
-    """Login UI: Gmail (Google OIDC), Email OTP, or Guest. No fake logins."""
+
     try:
         google_ready = ensure_google_secrets(google_config(get)) or _has_auth_secrets(st)
     except Exception:

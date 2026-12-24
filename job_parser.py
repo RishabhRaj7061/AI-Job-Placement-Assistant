@@ -1,4 +1,4 @@
-"""Groq + Pydantic parsing; importing this file does no work."""
+
 import io
 import json
 import os
@@ -20,7 +20,7 @@ def _client():
     return Groq(api_key=api_key)
 
 def _trim(text: str, limit: int = MAX_CHARS) -> str:
-    """Collapse whitespace, keep head+tail."""
+
     text = " ".join(text.split())
     if len(text) <= limit:
         return text
@@ -63,7 +63,7 @@ def parse_resume(text: str, client=None) -> CandidateSchema:
     return _parse(text, CandidateSchema, "resume", client)
 
 def extract_text(filename: str, data: bytes) -> str:
-    """Plain text from an uploaded PDF, DOCX or TXT file."""
+
     name = filename.lower()
     if name.endswith(".pdf"):
         from pypdf import PdfReader

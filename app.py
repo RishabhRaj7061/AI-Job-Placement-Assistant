@@ -1,14 +1,8 @@
-"""Streamlit frontend. Run: streamlit run app.py
+import html, json, os, requests
 
-Jobright-inspired look (original branding/copy): white/black/mint, pill
-buttons, pastel cards. Light is the default; Light/Dark both work. Talks to
-the FastAPI backend only; never calls Groq or the database directly.
-"""
-import html
-import json
-import os
 
-import requests
+
+
 import streamlit as st
 from auth import render_auth, render_top_bar
 from parsed_card import render_parsed, render_match
@@ -17,16 +11,14 @@ from soft_skills import is_soft_skill
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
 st.set_page_config(page_title="AI Job Placement Assistant", layout="wide", initial_sidebar_state="collapsed")
 
-# Light is the default (Raj's choice); the buttons switch it live.
+
 st.session_state.setdefault("dark_mode",True)
 
 
-def set_dark_mode(value):
-    st.session_state.dark_mode = value
 
 
 def clean_data(state):
-    """Clean data: empty every input, parsed result and match."""
+
     for key in ("job_text", "job_url"):
         state[key] = ""
     for key in ("job", "candidate", "result"):
@@ -50,7 +42,7 @@ def relevant_jobs():
         cols[2].link_button('Google jobs', f'https://www.google.com/search?q={q}', use_container_width=True)
 
 def match_preview(uploaded):
-    """Animated skill preview shown where resume details used to be."""
+
     job, cand = st.session_state.get("job") or {}, st.session_state.get("candidate") or {}
     wanted = list(dict.fromkeys([*(job.get("required_skills") or []), *(job.get("preferred_skills") or [])]))
     wanted = [s for s in wanted if not is_soft_skill(s)]
@@ -77,7 +69,7 @@ def match_preview(uploaded):
 
 
 DARK = st.session_state.dark_mode
-# One palette drives both themes: black/white base, mint accent, pastels.
+
 BG, CARD, TEXT, MUTED, LINE, LINK = (
     ("#050505", "#121212", "#ffffff", "#bdbdbd", "#2b2b2b", "#63f2b6")
     if DARK else
@@ -87,71 +79,12 @@ MINT = "#4fe3c1"
 PASTELS = ["#c8f7dc", "#ffe3c2", "#e3dcff", "#cfeaff", "#ffd9e8"]
 
 st.markdown(f"""<style>
-.stApp{{background:{BG};color:{TEXT};font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}}
-.block-container{{max-width:1100px;padding-top:2.2rem}}
-[data-testid=stSidebar]{{background:{CARD};border-right:1px solid {LINE}}}
-[data-testid=stSidebar] *{{color:{TEXT}}}
-a{{color:{LINK}!important}}
-/* pill buttons everywhere */
-.stButton>button,.stDownloadButton>button,[data-testid=stFileUploader] button{{
- border-radius:999px!important;min-height:48px;padding:.55rem 1.4rem;font-weight:700;
- transition:transform .18s ease,box-shadow .18s ease,background .18s ease}}
-.stButton>button:hover,.stDownloadButton>button:hover{{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,242,182,.35)}}
-button[kind=primary],button[kind=primary] *{{background:{MINT}!important;color:#000!important;border-color:{MINT}!important}}
-button[kind=secondary]{{background:transparent!important;color:{TEXT}!important;border:1.5px solid {TEXT}!important}}
-/* pill tabs + rounded inputs/cards */
-[data-baseweb=tab-list]{{gap:.5rem;border-bottom:none}}
-[role=tab],[data-baseweb=tab]{{border:1.5px solid {LINE};border-radius:999px;padding:.45rem 1.1rem;color:{TEXT}}}
-[role=tab][aria-selected=true],[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:{MINT}}}
-textarea,input{{background:{CARD}!important;color:{TEXT}!important;border-radius:16px!important}}
-textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px rgba(99,242,182,.35)!important}}
-[data-testid=stVerticalBlockBorderWrapper]{{background:{CARD};border:1px solid {LINE};border-radius:24px;padding:.4rem .9rem}}
-[data-testid=stAlert],[data-testid=stExpander]{{border-radius:16px}}
-/* hero: bold sans + serif-italic mint word */
-.hero{{animation:fadeUp .55s ease both;padding:.6rem 0 .2rem}}
-.eyebrow{{display:inline-block;border:1.5px solid {TEXT};border-radius:999px;padding:.3rem .9rem;font-size:.78rem;font-weight:800;letter-spacing:.12em}}
-.eyebrow i{{color:{LINK};font-style:normal}}
-.hero h1{{font-size:clamp(2.4rem,5.2vw,4.2rem);line-height:1.04;font-weight:850;letter-spacing:-.03em;margin:.9rem 0}}
-.hero h1 em{{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;color:{LINK}}}
-.hero p{{color:{MUTED};font-size:1.12rem;max-width:640px}}
-/* black latest-roles slider */
-.roles{{background:#000;color:#fff;border:1px solid #222;border-radius:28px;padding:1.2rem 1.3rem;margin:1.4rem 0;animation:fadeUp .55s .08s ease both}}
-.roles h3{{margin:0;font-size:1rem;letter-spacing:.14em}}
-.roles h3 span{{color:{MINT}}}
-.roles small{{color:#aaa}}
-.track{{display:flex;gap:.9rem;overflow-x:auto;padding:.9rem .1rem .4rem;scroll-snap-type:x mandatory;scrollbar-width:thin}}
-.role{{scroll-snap-align:start;flex:0 0 245px;color:#000;border-radius:20px;padding:1rem;animation:slideIn .5s ease both;transition:transform .18s ease}}
-.role:hover{{transform:translateY(-3px)}}
-.role b{{display:block;font-size:1.05rem;line-height:1.25;min-height:2.6em}}
-.role .score{{display:inline-block;background:#000;color:{MINT};border-radius:999px;padding:.18rem .7rem;font-weight:800;margin:.45rem 0}}
-.role span{{display:block;color:#444;font-size:.85rem}}
-/* pastel feature cards */
-.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}}
-.card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}}
-.st-key-light_btn button,.st-key-dark_btn button{{padding:.45rem .7rem!important;white-space:nowrap!important;animation:themeBlink 1.6s infinite}}
-@keyframes themeBlink{{50%{{box-shadow:0 0 18px 5px #ff8c00}}}}
-@media(max-width:640px){{[data-testid=stHorizontalBlock]:has(.st-key-light_btn){{flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end!important}}.st-key-light_btn button,.st-key-dark_btn button{{width:84px!important;height:44px!important;padding:0!important}}}}
-.card:hover{{transform:translateY(-3px)}}
-.card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}}
-.preview{{display:flex;gap:1rem;align-items:center;background:linear-gradient(135deg,rgba(99,242,182,.18),transparent 55%),{CARD};border:1px dashed {MINT};border-radius:20px;padding:1rem;margin-top:.8rem;animation:fadeUp .55s ease both}}
-.preview p{{color:{MUTED};margin:.25rem 0 .6rem;font-size:.9rem}}
-.ring{{--p:0;flex:0 0 84px;height:84px;border-radius:50%;display:grid;place-items:center;background:conic-gradient({MINT} calc(var(--p)*1%),{LINE} 0);position:relative;animation:pulse 2.4s ease-in-out infinite}}
-.ring:before{{content:"";position:absolute;inset:9px;border-radius:50%;background:{CARD}}}
-.ring b{{position:relative}}
-.chips{{display:flex;flex-wrap:wrap;gap:.4rem}}
-.chip{{border:1px solid {LINE};border-radius:999px;padding:.22rem .65rem;font-size:.82rem;color:{MUTED};animation:float 3s ease-in-out infinite alternate}}
-.chip.on{{background:{MINT};color:#000;border-color:{MINT};font-weight:800}}
-[data-testid="stSidebar"],[data-testid="collapsedControl"]{{display:none}}@keyframes float{{from{{transform:translateY(0)}}to{{transform:translateY(-4px)}}}}
-@keyframes pulse{{50%{{box-shadow:0 0 0 8px rgba(99,242,182,.15)}}}}
-@keyframes fadeUp{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
-@keyframes slideIn{{from{{opacity:0;transform:translateX(26px)}}to{{opacity:1;transform:none}}}}
-@media (prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}}}
-</style>""", unsafe_allow_html=True)
+.stApp{{background:{BG};color:{TEXT};font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}} .block-container{{max-width:1100px;padding-top:2.2rem}} [data-testid=stSidebar]{{background:{CARD};border-right:1px solid {LINE}}} [data-testid=stSidebar] *{{color:{TEXT}}} a{{color:{LINK}!important}} /* pill buttons everywhere */ .stButton>button,.stDownloadButton>button,[data-testid=stFileUploader] button{{ border-radius:999px!important;min-height:48px;padding:.55rem 1.4rem;font-weight:700; transition:transform .18s ease,box-shadow .18s ease,background .18s ease}} .stButton>button:hover,.stDownloadButton>button:hover{{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,242,182,.35)}} button[kind=primary],button[kind=primary] *{{background:{MINT}!important;color:#000!important;border-color:{MINT}!important}} button[kind=secondary]{{background:transparent!important;color:{TEXT}!important;border:1.5px solid {TEXT}!important}} /* pill tabs + rounded inputs/cards */ [data-baseweb=tab-list]{{gap:.5rem;border-bottom:none}} [role=tab],[data-baseweb=tab]{{border:1.5px solid {LINE};border-radius:999px;padding:.45rem 1.1rem;color:{TEXT}}} [role=tab][aria-selected=true],[data-baseweb=tab][aria-selected=true]{{background:#000;color:#fff;border-color:{MINT}}} textarea,input{{background:{CARD}!important;color:{TEXT}!important;border-radius:16px!important}} textarea:focus,input:focus{{border-color:{MINT}!important;box-shadow:0 0 0 3px rgba(99,242,182,.35)!important}} [data-testid=stVerticalBlockBorderWrapper]{{background:{CARD};border:1px solid {LINE};border-radius:24px;padding:.4rem .9rem}} [data-testid=stAlert],[data-testid=stExpander]{{border-radius:16px}} /* hero: bold sans + serif-italic mint word */ .hero{{animation:fadeUp .55s ease both;padding:.6rem 0 .2rem}} .eyebrow{{display:inline-block;border:1.5px solid {TEXT};border-radius:999px;padding:.3rem .9rem;font-size:.78rem;font-weight:800;letter-spacing:.12em}} .eyebrow i{{color:{LINK};font-style:normal}} .hero h1{{font-size:clamp(2.4rem,5.2vw,4.2rem);line-height:1.04;font-weight:850;letter-spacing:-.03em;margin:.9rem 0}} .hero h1 em{{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;color:{LINK}}} .hero p{{color:{MUTED};font-size:1.12rem;max-width:640px}} /* black latest-roles slider */ .roles{{background:#000;color:#fff;border:1px solid #222;border-radius:28px;padding:1.2rem 1.3rem;margin:1.4rem 0;animation:fadeUp .55s .08s ease both}} .roles h3{{margin:0;font-size:1rem;letter-spacing:.14em}} .roles h3 span{{color:{MINT}}} .roles small{{color:#aaa}} .track{{display:flex;gap:.9rem;overflow-x:auto;padding:.9rem .1rem .4rem;scroll-snap-type:x mandatory;scrollbar-width:thin}} .role{{scroll-snap-align:start;flex:0 0 245px;color:#000;border-radius:20px;padding:1rem;animation:slideIn .5s ease both;transition:transform .18s ease}} .role:hover{{transform:translateY(-3px)}} .role b{{display:block;font-size:1.05rem;line-height:1.25;min-height:2.6em}} .role .score{{display:inline-block;background:#000;color:{MINT};border-radius:999px;padding:.18rem .7rem;font-weight:800;margin:.45rem 0}} .role span{{display:block;color:#444;font-size:.85rem}} /* pastel feature cards */ .cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin:.4rem 0 1.2rem}} .card{{color:#000;border-radius:24px;padding:1.1rem 1.2rem;animation:fadeUp .55s ease both;transition:transform .18s ease}} .st-key-light_btn button,.st-key-dark_btn button{{padding:.45rem .7rem!important;white-space:nowrap!important;animation:themeBlink 1.6s infinite}} @keyframes themeBlink{{50%{{box-shadow:0 0 18px 5px #ff8c00}}}} @media(max-width:640px){{[data-testid=stHorizontalBlock]:has(.st-key-light_btn){{flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end!important}}.st-key-light_btn button,.st-key-dark_btn button{{width:84px!important;height:44px!important;padding:0!important}}}} .card:hover{{transform:translateY(-3px)}} .card b{{font-size:1.05rem}}.card p{{color:#333;margin:.35rem 0 0}} .preview{{display:flex;gap:1rem;align-items:center;background:linear-gradient(135deg,rgba(99,242,182,.18),transparent 55%),{CARD};border:1px dashed {MINT};border-radius:20px;padding:1rem;margin-top:.8rem;animation:fadeUp .55s ease both}} .preview p{{color:{MUTED};margin:.25rem 0 .6rem;font-size:.9rem}} .ring{{--p:0;flex:0 0 84px;height:84px;border-radius:50%;display:grid;place-items:center;background:conic-gradient({MINT} calc(var(--p)*1%),{LINE} 0);position:relative;animation:pulse 2.4s ease-in-out infinite}} .ring:before{{content:"";position:absolute;inset:9px;border-radius:50%;background:{CARD}}} .ring b{{position:relative}} .chips{{display:flex;flex-wrap:wrap;gap:.4rem}} .chip{{border:1px solid {LINE};border-radius:999px;padding:.22rem .65rem;font-size:.82rem;color:{MUTED};animation:float 3s ease-in-out infinite alternate}} .chip.on{{background:{MINT};color:#000;border-color:{MINT};font-weight:800}} [data-testid="stSidebar"],[data-testid="collapsedControl"]{{display:none}}@keyframes float{{from{{transform:translateY(0)}}to{{transform:translateY(-4px)}}}} @keyframes pulse{{50%{{box-shadow:0 0 0 8px rgba(99,242,182,.15)}}}} @keyframes fadeUp{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}} @keyframes slideIn{{from{{opacity:0;transform:translateX(26px)}}to{{opacity:1;transform:none}}}} @media (prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}}} </style>""", unsafe_allow_html=True)
 
 
 @st.cache_data(ttl=30, show_spinner=False)
 def get_matches():
-    """Saved matches (newest first); [] when the backend is unreachable."""
+
     try:
         r = requests.get(f"{API}/matches", timeout=10)
         return r.json() if r.ok and isinstance(r.json(), list) else []
@@ -160,7 +93,7 @@ def get_matches():
 
 
 def roles_slider():
-    """Honest slider: real roles already checked here, not job listings."""
+
     seen, cards = set(), []
     for m in get_matches():
         role = str(m.get("role") or "").strip()
@@ -187,10 +120,10 @@ def roles_slider():
         unsafe_allow_html=True)
 
 
-# ---------- theme toggle (light by default, no sidebar) ----------
+
 render_top_bar(st, os.getenv)   
     
-# ---------- hero + slider + feature cards ----------
+
 st.markdown("""<div class="hero"><span class="eyebrow"><i>●</i> AI JOB PLACEMENT ASSISTANT</span>
 <h1>Match your resume to the <em>right role</em> — in minutes.</h1>
 <p>Paste a job description or a Google Docs link, add a resume, and get a match score.</p></div>""",
@@ -234,7 +167,7 @@ with match_tab:
                 key=f"resume_upload_{st.session_state.get('resume_upload_id', 0)}")
             match_preview(uploaded)
 
-    # One Parse button for both sides; Clean data sits below it.
+
     if st.button("Parse", type="primary", width="stretch"):
         st.session_state.job = st.session_state.candidate = st.session_state.result = None
         job_payload = (

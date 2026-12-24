@@ -55,7 +55,6 @@ if __name__ == "__main__":
     demo_candidate = CandidateSchema(name="Demo Candidate", skills=["python", "FastAPI"])
     print(score_match(demo_job, demo_candidate).model_dump())
 
-# --- Soft skills: handled separately, never in score or missing ---
 from soft_skills import is_soft_skill, split_skills
 
 _orig_score_match = score_match

@@ -17,8 +17,7 @@ from job_parser import extract_text, parse_job_description, parse_resume
 from job_schema import CandidateSchema, JobSchema, MatchRequest, MatchResult
 from match_scorer import score_match
 
-# Simple flow: frontend sends job/resume here -> parsers make clean data ->
-# match_scorer gives score -> database saves history. No AI logic in this file.
+
 app = FastAPI(title="AI Job Placement Assistant")
 
 

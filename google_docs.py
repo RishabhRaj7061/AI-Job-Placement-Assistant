@@ -24,7 +24,7 @@ INVALID_LINK_ERROR = (
 
 
 def google_export_url(url: str) -> str:
-    """Turn a Docs/Drive share link into a plain-text download URL."""
+
     parsed = urlparse(url.strip())
     if parsed.hostname not in ("docs.google.com", "drive.google.com"):
         raise ValueError(INVALID_LINK_ERROR)
@@ -38,12 +38,12 @@ def google_export_url(url: str) -> str:
 
 
 def fetch_google_doc_text(url: str, get=requests.get) -> str:
-    """Download the text behind a public Google Docs / Drive link."""
+
     try:
         response = get(google_export_url(url), timeout=30, allow_redirects=True)
     except requests.RequestException as error:
         raise ValueError(f"Could not reach Google to read that link: {error}") from error
-    # A private file bounces to a sign-in / request-access page.
+
     if response.status_code in (401, 403, 404) or "accounts.google.com" in response.url:
         raise ValueError(PRIVATE_LINK_ERROR)
     if response.status_code != 200:

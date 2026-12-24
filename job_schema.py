@@ -1,4 +1,4 @@
-"""One shared shape for a job and a candidate."""
+
 import re
 from typing import Any
 
