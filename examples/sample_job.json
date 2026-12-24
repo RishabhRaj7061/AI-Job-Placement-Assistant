@@ -1,0 +1,15 @@
+{
+  "job_title": "Junior Python Developer",
+  "company": "Example Tech Pvt Ltd",
+  "location": "Bengaluru, India",
+  "employment_type": "Full-time",
+  "experience_required": "0-2 years",
+  "salary_range": "INR 6-9 LPA",
+  "required_skills": ["Python", "SQL", "Git", "REST APIs"],
+  "preferred_skills": ["Streamlit", "Pandas", "Docker"],
+  "responsibilities": [
+    "Build and maintain Python services and dashboards",
+    "Write clean, tested code and participate in code reviews"
+  ],
+  "education": "Bachelor's degree in Computer Science or related field"
+}
