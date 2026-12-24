@@ -1,0 +1,18 @@
+Alex Example
+alex.example@email.com | +91-90000-00000 | Bengaluru, India
+
+Summary:
+Entry-level Python developer with project experience in data analysis and LLM applications.
+
+Skills: Python, SQL, Git, Pandas, Streamlit, REST APIs
+
+Education:
+B.Tech in Computer Science, Example University (2021-2025), CGPA 8.5
+
+Projects:
+- RAG-based PDF Q&A chatbot using LangChain and FAISS
+- House price prediction model comparison with scikit-learn
+
+Experience:
+Data Science Intern, Example Analytics (Jan 2025 - Jun 2025)
+- Built ETL scripts and dashboards for client reports
