@@ -87,3 +87,13 @@ def render_parsed(data, kind='job'):
     kicker = 'Parsed job' if kind == 'job' else 'Parsed resume'
     body = f"<div class='pd-grid'>{''.join(grid)}</div>" if grid else ''
     st.markdown(CSS + f'<div class="pd-card"><div class="pd-kicker">{kicker}</div><div class="pd-title">{_esc(title)}</div>' + (f'<div class="pd-sub">{_esc(sub)}</div>' if sub else '') + body + ''.join(sections) + '</div>', unsafe_allow_html=True)
+
+def render_match(result):
+    matched = ', '.join(result.get('matched_skills') or []) or 'None'
+    missing = ', '.join(result.get('missing_skills') or []) or 'None'
+    soft = ', '.join(result.get('soft_skills') or []) or 'None'
+    found = ', '.join(result.get('soft_skills_found') or []) or 'None'
+    st.write('**Matched technical skills:**', matched)
+    st.write('**Missing technical skills:**', missing)
+    st.write('**Soft skills (separate, not counted in score):**', soft)
+    st.write('**Soft skills found in resume:**', found)
