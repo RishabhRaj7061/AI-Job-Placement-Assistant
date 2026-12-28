@@ -139,3 +139,20 @@ def extract_text(filename: str, data: bytes) -> str:
         ocr = _ocr_pdf(data)
         return ocr if len(ocr) > len(text) else text
     return text
+
+# Fallback: if AI returns no skills, scan text for known skills (fixes 0% match)
+_KNOWN=["Python","FastAPI","REST APIs","Streamlit","SQL","SQLite","MongoDB","ChromaDB","Pydantic","SQLModel","RAG","LLM","Embeddings","Semantic Search","AI Agents","TF-IDF","OCR","Git","GitHub","Docker","Java","JavaScript","React","HTML","CSS","Django","Flask","Machine Learning","Data Structures","Communication","Teamwork","Problem Solving","Leadership"]
+_orig_parse_job=parse_job_description
+_orig_parse_resume=parse_resume
+def _scan(text):
+    low=text.lower();return [s for s in _KNOWN if s.lower() in low]
+def parse_job_description(text, client=None):
+    job=_orig_parse_job(text, client)
+    if not job.required_skills and not job.preferred_skills:
+        job.required_skills=_scan(text)
+    return job
+def parse_resume(text, client=None):
+    cand=_orig_parse_resume(text, client)
+    if not cand.skills:
+        cand.skills=_scan(text)
+    return cand
