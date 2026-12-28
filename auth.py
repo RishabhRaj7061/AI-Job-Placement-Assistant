@@ -184,24 +184,33 @@ def _button(st, label):
 
 
 def render_top_bar(st, get):
+    """Apple-style translucent dark nav. Light only; Log out kept."""
     state = st.session_state
     guser = _google_user(st)
     if guser and not state.get("user"):
         state.user = getattr(guser, "email", None) or getattr(guser, "name", None)
     user = state.get("user")
-    cols = st.columns([3, 1, 1, 1] if user else [4, 1, 1])
-    if cols[1].button("☀️ Light", key="light_btn", use_container_width=True):
-        state.dark_mode = False
-        st.rerun()
-    if cols[2].button("🌙 Dark", key="dark_btn", use_container_width=True):
-        state.dark_mode = True
-        st.rerun()
-    if user and cols[3].button("Log out", use_container_width=True):
-        state.pop("user", None)
-        state.pop("welcomed", None)
-        if guser:
-            st.logout()
-        st.rerun()
+    # One nav row: title | Match Jobs History | ONE pill. The pill is the
+    # real Log out button when signed in/guest, a static Sign in pill when
+    # logged out. No separate/fixed duplicate button anywhere.
+    with st.container(key="topnav"):
+        title, links, pill = st.columns([3, 2.4, 1], vertical_alignment="center")
+        title.markdown("**AI Job Placement**")
+        links.markdown(
+            '<div style="text-align:right">Match&nbsp;&nbsp;&nbsp;Jobs'
+            '&nbsp;&nbsp;&nbsp;History</div>', unsafe_allow_html=True)
+        if user:
+            if pill.button("Log out", key="logout_btn"):
+                state.pop("user", None)
+                state.pop("welcomed", None)
+                if guser:
+                    st.logout()
+                st.rerun()
+        else:
+            pill.markdown(
+                '<span style="background:#0071e3;color:#fff;padding:5px 13px;'
+                'border-radius:999px;font-size:12px">Sign in</span>',
+                unsafe_allow_html=True)
 
 
 def render_auth(st, get):

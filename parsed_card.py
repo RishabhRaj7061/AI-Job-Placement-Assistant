@@ -3,7 +3,23 @@ import streamlit as st
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,650&family=Inter:wght@400;500;600;700;800&display=swap'); .pd-card{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(150deg,rgba(79,227,193,.20),rgba(255,233,164,.22) 55%,rgba(255,194,209,.20));border:1.5px solid rgba(14,159,130,.35);border-radius:22px;padding:22px 24px;margin:14px 0 20px;box-shadow:0 10px 28px rgba(14,159,130,.13)} .pd-kicker{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#0e9f82;margin-bottom:4px} .pd-title{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:650;font-size:1.65rem;line-height:1.2;color:inherit;margin:0 0 4px} .pd-sub{font-size:1rem;font-weight:600;color:#0e9f82;margin-bottom:14px} .pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px} .pd-field{background:rgba(255,255,255,.55);border:1px solid rgba(14,159,130,.20);border-radius:16px;padding:12px 14px} .pd-label{font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#0e9f82;margin-bottom:5px} .pd-label::after{content:' →'} .pd-value{font-size:.98rem;font-weight:600;line-height:1.55;color:inherit;overflow-wrap:anywhere} .pd-value a{color:#0e9f82;font-weight:700} .pd-section{margin-top:16px} .pd-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px} .pd-chip{background:#111;color:#fff;border-radius:999px;padding:6px 13px;font-size:.86rem;font-weight:650;line-height:1.3} .pd-chip:nth-child(3n+2){background:#0e9f82} .pd-chip:nth-child(3n){background:#f4c95d;color:#111} .pd-list{margin:8px 0 0;padding-left:20px;font-size:.98rem;font-weight:550;line-height:1.65} .pd-text{font-size:.99rem;font-weight:500;line-height:1.7;margin-top:6px} .pd-item{background:rgba(255,255,255,.55);border:1px solid rgba(14,159,130,.20);border-radius:16px;padding:12px 14px;margin-top:10px} .pd-item b{font-size:1rem} .pd-muted{opacity:.72;font-size:.9rem;font-weight:550} </style>
+.pd-card{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;background:#f5f5f7;border-radius:18px;padding:22px 24px;margin:14px 0 20px;color:#1d1d1f}
+.pd-kicker{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#86868b;margin-bottom:4px}
+.pd-title{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0 0 4px}
+.pd-sub{font-size:17px;color:#86868b;margin-bottom:14px}
+.pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.pd-field{background:#fff;border-radius:12px;padding:12px 14px}
+.pd-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#86868b;margin-bottom:5px}
+.pd-value{font-size:17px;line-height:1.47;overflow-wrap:anywhere}
+.pd-value a{color:#0066cc}
+.pd-section{margin-top:16px}
+.pd-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pd-chip{background:#fff;border:1px solid #d2d2d7;color:#1d1d1f;border-radius:999px;padding:6px 13px;font-size:14px}
+.pd-list{margin:8px 0 0;padding-left:20px;line-height:1.6}
+.pd-text{line-height:1.6;margin-top:6px}
+.pd-item{background:#fff;border-radius:12px;padding:12px 14px;margin-top:10px}
+.pd-muted{color:#86868b}
+</style>
 """
 
 ORDER = ['role','company','location','salary','employment_type','experience_required','education_required','name','email','phone','linkedin','github','portfolio','total_experience_years']
@@ -39,7 +55,7 @@ def _item(v):
 
 def render_parsed(data, kind='job'):
     if not isinstance(data, dict) or not data:
-        st.info('No parsed details yet.')
+        st.info('No details yet.')
         return
     title = data.get('role') or data.get('name') or ('Job details' if kind == 'job' else 'Candidate details')
     sub = data.get('company') or data.get('email') or ''
@@ -63,7 +79,7 @@ def render_parsed(data, kind='job'):
             sections.append(f'<div class="pd-section"><div class="pd-label">{_label(k)}</div><div class="pd-text">{_esc(v)}</div></div>')
         else:
             grid.append(_field(k, v))
-    kicker = 'Parsed job' if kind == 'job' else 'Parsed resume'
+    kicker = 'Job details' if kind == 'job' else 'Resume details'
     body = f"<div class='pd-grid'>{''.join(grid)}</div>" if grid else ''
     st.markdown(CSS + f'<div class="pd-card"><div class="pd-kicker">{kicker}</div><div class="pd-title">{_esc(title)}</div>' + (f'<div class="pd-sub">{_esc(sub)}</div>' if sub else '') + body + ''.join(sections) + '</div>', unsafe_allow_html=True)
 
