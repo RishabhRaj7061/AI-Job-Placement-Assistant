@@ -96,9 +96,11 @@ textarea,input{background:#fff!important;color:#1d1d1f!important;
  background:#fff;margin-top:.7rem}
 [data-testid="stExpander"] summary{font-size:16px;font-weight:600;color:#1d1d1f}
 @media(max-width:640px){.hero p{font-size:18px}
- .st-key-topnav{padding:7px 12px}
- .st-key-topnav p,.st-key-topnav div{font-size:11px}
- .st-key-topnav button{padding:0 10px!important}}
+ .st-key-topnav{padding:7px 10px}
+ .st-key-topnav p,.st-key-topnav div{font-size:11px;white-space:nowrap}
+ .st-key-topnav [data-testid="stHorizontalBlock"]{gap:.35rem}
+ .st-key-topnav button{padding:0 10px!important;white-space:nowrap;
+  width:max-content;max-width:none}}
 </style>""", unsafe_allow_html=True)
 
 
