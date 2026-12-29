@@ -194,7 +194,7 @@ def render_top_bar(st, get):
     # real Log out button when signed in/guest, a static Sign in pill when
     # logged out. No separate/fixed duplicate button anywhere.
     with st.container(key="topnav"):
-        title, links, pill = st.columns([3, 2.4, 1], vertical_alignment="center")
+        title, links, pill = st.columns([2.6, 2.2, 1.1], vertical_alignment="center")
         title.markdown("**AI Job Placement**")
         links.markdown(
             '<div style="text-align:right">Match&nbsp;&nbsp;&nbsp;Jobs'
@@ -208,8 +208,10 @@ def render_top_bar(st, get):
                 st.rerun()
         else:
             pill.markdown(
-                '<span style="background:#0071e3;color:#fff;padding:5px 13px;'
-                'border-radius:999px;font-size:12px">Sign in</span>',
+                '<div style="text-align:right"><span style="display:inline-block;'
+                'white-space:nowrap;background:#0071e3;color:#fff;'
+                'padding:5px 11px;border-radius:999px;font-size:12px">'
+                'Sign in</span></div>',
                 unsafe_allow_html=True)
 
 
